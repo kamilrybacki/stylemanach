@@ -108,9 +108,10 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
   },
   {
     id: "dle.plate",
-    name: "Plate / SpecimenPlate",
+    name: "Plate / SpecimenPlate / MediaView",
     source: "components/dle/media.tsx",
-    purpose: "Flat field holding one uncropped visual reference.",
+    purpose:
+      "Flat field holding one uncropped visual reference; MediaView draws the media itself, also inside the viewer.",
     variants: ["artifact", "specimen"],
     states: ["with media", "hover", "empty (EmptyRegion)"],
     usedIn: ["Designs", "Components", "Foundations", "Decision", "Proposal"],
@@ -258,6 +259,25 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
     variants: ["form", "information"],
     states: ["open", "submitting", "error"],
     usedIn: ["Designs", "Component detail", "Header"],
+  },
+  {
+    id: "dle.register-artifact-dialog",
+    name: "RegisterArtifactDialog",
+    source: "components/dle/register-artifact-dialog.tsx",
+    purpose: "Dialog form that registers a design artifact with its provenance.",
+    variants: [],
+    states: ["open", "submitting", "error"],
+    usedIn: ["Designs"],
+  },
+  {
+    id: "dle.component-dialogs",
+    name: "ProposeStateDialog / RegisterReferenceDialog",
+    source: "components/dle/component-dialogs.tsx",
+    purpose:
+      "Dialog forms on a component: propose a new state (never edits an approved contract) and register a reference.",
+    variants: ["propose state", "register reference"],
+    states: ["open", "submitting", "error"],
+    usedIn: ["Component detail"],
   },
   {
     id: "dle.field",
