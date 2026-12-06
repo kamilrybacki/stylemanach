@@ -55,6 +55,8 @@ describe("MCP protocol", () => {
       "get_style_guide",
       "list_design_gaps",
       "define_design_element",
+      "define_foundations",
+      "propose_component",
     ]);
   });
 
@@ -202,6 +204,8 @@ describe("MCP tools", () => {
       },
       a2ui: service.a2ui,
       designSystem: service.designSystem,
+      foundations: service.foundations,
+      components: service.components,
     };
     const res = await serveMcp(post(rpc("tools/call", { name: "list_projects" })), broken);
     const raw = await res.text();
@@ -287,5 +291,88 @@ describe("MCP design-system tools", () => {
     expect((await call("define_design_element", { projectId: PROJECT })).body.error.code).toBe(
       -32602,
     );
+  });
+});
+
+describe("MCP foundation write tools", () => {
+  const payload = (r: { body: any }) => JSON.parse(r.body.result.content[0].text);
+  const make = async (name: string) =>
+    payload(await call("create_project", { name })) as { id: string };
+  const token = {
+    id: "color.accent.gold",
+    family: "color",
+    value: "#C6A553",
+    description: "Gold accent.",
+  };
+  const component = {
+    name: "Card",
+    category: "surface",
+    summary: "A flat surface that groups content.",
+    motivation: "Groups related content.",
+    variants: [],
+    states: [{ name: "default", description: "Resting.", required: true }],
+    props: [],
+    tokenIds: [token.id],
+    behaviour: [],
+  };
+
+  it("define_foundations writes tokens, and repeating it is a no-op", async () => {
+    const { id } = await make("MCP Foundations A");
+    const first = await call("define_foundations", { projectId: id, tokens: [token] });
+    expect(first.body.error).toBeUndefined();
+    expect(payload(first).tokens.map((t: { id: string }) => t.id)).toEqual([token.id]);
+    const again = await call("define_foundations", { projectId: id, tokens: [token] });
+    expect(again.body.result.isError).toBeUndefined();
+  });
+
+  it("define_foundations reports a conflicting value as a tool error", async () => {
+    const { id } = await make("MCP Foundations B");
+    await call("define_foundations", { projectId: id, tokens: [token] });
+    const clash = await call("define_foundations", {
+      projectId: id,
+      tokens: [{ ...token, value: "#000000" }],
+    });
+    expect(clash.body.error).toBeUndefined();
+    expect(clash.body.result.isError).toBe(true);
+  });
+
+  it("define_foundations rejects bad arguments as invalid params and unknown projects as tool errors", async () => {
+    const { id } = await make("MCP Foundations C");
+    expect((await call("define_foundations", {})).body.error.code).toBe(-32602);
+    const oklch = { ...token, value: "oklch(0.86 0.08 118)" };
+    expect(
+      (await call("define_foundations", { projectId: id, tokens: [oklch] })).body.error.code,
+    ).toBe(-32602);
+    const unknown = await call("define_foundations", { projectId: "nope", tokens: [token] });
+    expect(unknown.body.result.isError).toBe(true);
+  });
+
+  it("propose_component opens a proposal attributed to the MCP agent and never approves it", async () => {
+    const { id } = await make("MCP Foundations D");
+    await call("define_foundations", { projectId: id, tokens: [token] });
+    const proposed = payload(await call("propose_component", { projectId: id, ...component }));
+    expect(proposed).toMatchObject({ status: "open", type: "new-component" });
+    const proposals = await service.proposals.list(id);
+    expect(proposals).toHaveLength(1);
+    expect(proposals[0]?.author).toMatchObject({ kind: "agent" });
+    expect((await service.components.list(id)).some((c) => c.name === "Card")).toBe(false);
+  });
+
+  it("propose_component refuses an author supplied by the caller and unknown tokens", async () => {
+    const { id } = await make("MCP Foundations E");
+    const forged = await call("propose_component", {
+      projectId: id,
+      ...component,
+      author: { name: "Kamil", kind: "human" },
+    });
+    expect(forged.body.error.code).toBe(-32602);
+    const dangling = await call("propose_component", { projectId: id, ...component });
+    expect(dangling.body.result.isError).toBe(true);
+  });
+
+  it("offers no tool that decides a proposal", async () => {
+    const list = await serveMcp(post(rpc("tools/list")), service);
+    const names = ((await list.json()) as any).result.tools.map((t: { name: string }) => t.name);
+    expect(names.filter((n: string) => /review|approve|decide/.test(n))).toEqual([]);
   });
 });

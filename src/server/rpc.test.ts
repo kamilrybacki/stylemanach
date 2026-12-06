@@ -62,6 +62,70 @@ describe("service RPC", () => {
     expect(invalid.status).toBe(400);
   });
 
+  it("writes foundations over RPC, and maps invalid input to 400 and a clash to 409", async () => {
+    const service = createDemoService();
+    const token = {
+      id: "color.accent.gold",
+      family: "color",
+      value: "#C6A553",
+      description: "Gold.",
+    };
+    const ok = await serveRpc(
+      post({ method: "foundations.define", args: ["halden-monitor", { tokens: [token] }] }),
+      service,
+    );
+    expect(ok.status).toBe(200);
+    const bad = await serveRpc(
+      post({
+        method: "foundations.define",
+        args: ["halden-monitor", { tokens: [{ ...token, value: "oklch(0.5 0.1 100)" }] }],
+      }),
+      service,
+    );
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toMatchObject({ ok: false, error: { code: "invalid" } });
+    const clash = await serveRpc(
+      post({
+        method: "foundations.define",
+        args: ["halden-monitor", { tokens: [{ ...token, value: "#000000" }] }],
+      }),
+      service,
+    );
+    expect(clash.status).toBe(409);
+  });
+
+  it("opens a component proposal over RPC", async () => {
+    const service = createDemoService();
+    const res = await serveRpc(
+      post({
+        method: "components.proposeComponent",
+        args: [
+          "halden-monitor",
+          {
+            name: "Plate",
+            category: "surface",
+            summary: "A flat plate.",
+            motivation: "Groups content.",
+            variants: [],
+            states: [{ name: "default", description: "Resting.", required: true }],
+            props: [],
+            tokenIds: [],
+            behaviour: [],
+            author: { name: "UI", kind: "human" },
+          },
+        ],
+      }),
+      service,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, result: { status: "open" } });
+    const garbage = await serveRpc(
+      post({ method: "components.proposeComponent", args: ["halden-monitor", 7] }),
+      service,
+    );
+    expect(garbage.status).toBe(400);
+  });
+
   it("refuses a method that is not listed", async () => {
     for (const method of ["constructor", "__proto__", "projects.nope", "toString", 5]) {
       const res = await serveRpc(post({ method, args: [] }), createDemoService());

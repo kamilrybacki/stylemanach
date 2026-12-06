@@ -126,6 +126,101 @@ describe("persistent service", () => {
     expect(after?.status).not.toBe("open");
   });
 
+  describe("foundations and component proposals", () => {
+    const tokens = [
+      { id: "color.surface.canvas.light", family: "color" as const, value: "#F2F2F2" },
+      { id: "radius.none", family: "radius" as const, value: "0" },
+    ].map((t) => ({ ...t, description: `Token ${t.id}.` }));
+    const proposal = {
+      name: "Status Badge",
+      category: "Feedback",
+      summary: "Shows a state.",
+      motivation: "Migrated from a source design system.",
+      variants: [{ name: "Default", description: "Neutral." }],
+      states: [{ name: "Idle", description: "No interaction.", required: true, variants: [] }],
+      props: [],
+      tokenIds: ["color.surface.canvas.light"],
+      behaviour: ["The label is always shown."],
+      author: agent,
+    };
+
+    it("saves tokens under tokens and keeps them across a restart", async () => {
+      const repo = createMemoryRepo();
+      const { repo: flaky, saves } = flakyRepo(repo);
+      const first = await createPersistentService(flaky);
+      await first.projects.create({ name: "Kiln Works" }, agent);
+      saves.length = 0;
+      await first.foundations.define("kiln-works", { tokens });
+      expect(saves).toEqual([["tokens"]]);
+      const second = await createPersistentService(repo);
+      const read = await second.foundations.get("kiln-works");
+      expect(read.tokens.map((t) => t.id)).toEqual(tokens.map((t) => t.id));
+    });
+
+    it("repeating an identical foundations write saves nothing", async () => {
+      const { repo, saves } = flakyRepo(createMemoryRepo());
+      const svc = await createPersistentService(repo);
+      await svc.projects.create({ name: "Kiln Works" }, agent);
+      await svc.foundations.define("kiln-works", { tokens });
+      saves.length = 0;
+      await svc.foundations.define("kiln-works", { tokens });
+      expect(saves).toEqual([]);
+    });
+
+    it("saves nothing when a foundations write is refused", async () => {
+      const { repo, saves } = flakyRepo(createMemoryRepo());
+      const svc = await createPersistentService(repo);
+      await svc.projects.create({ name: "Kiln Works" }, agent);
+      await svc.foundations.define("kiln-works", { tokens });
+      saves.length = 0;
+      const changed = [{ ...tokens[0]!, value: "#000000" }];
+      await expect(svc.foundations.define("kiln-works", { tokens: changed })).rejects.toMatchObject(
+        { code: "conflict" },
+      );
+      await expect(
+        svc.foundations.define("kiln-works", {
+          tokens: [{ ...tokens[0]!, value: "oklch(0.9 0 0)" }],
+        }),
+      ).rejects.toMatchObject({ code: "invalid" });
+      expect(saves).toEqual([]);
+      const read = await svc.foundations.get("kiln-works");
+      expect(read.tokens.find((t) => t.id === tokens[0]!.id)?.value).toBe("#F2F2F2");
+    });
+
+    it("rolls foundations back and reports it when saving fails", async () => {
+      const flaky = flakyRepo(createMemoryRepo());
+      const svc = await createPersistentService(flaky.repo);
+      await svc.projects.create({ name: "Kiln Works" }, agent);
+      flaky.failNext();
+      await expect(svc.foundations.define("kiln-works", { tokens })).rejects.toThrow(
+        /could not be saved/i,
+      );
+      expect((await svc.foundations.get("kiln-works")).tokens).toEqual([]);
+      await svc.foundations.define("kiln-works", { tokens });
+      expect((await svc.foundations.get("kiln-works")).tokens).toHaveLength(2);
+    });
+
+    it("saves a component proposal under proposals, rolls back on failure, and survives a restart", async () => {
+      const repo = createMemoryRepo();
+      const flaky = flakyRepo(repo);
+      const svc = await createPersistentService(flaky.repo);
+      await svc.projects.create({ name: "Kiln Works" }, agent);
+      await svc.foundations.define("kiln-works", { tokens });
+      flaky.saves.length = 0;
+      flaky.failNext();
+      await expect(svc.components.proposeComponent("kiln-works", proposal)).rejects.toThrow(
+        /could not be saved/i,
+      );
+      expect(await svc.proposals.list("kiln-works")).toEqual([]);
+      const made = await svc.components.proposeComponent("kiln-works", proposal);
+      expect(flaky.saves.at(-1)).toEqual(["proposals"]);
+      const reloaded = await createPersistentService(repo);
+      expect(await reloaded.proposals.list("kiln-works")).toMatchObject([
+        { id: made.id, status: "open", type: "new-component" },
+      ]);
+    });
+  });
+
   it("lists every method, and each resolves on the service", async () => {
     const svc = await createPersistentService(createMemoryRepo());
     for (const path of [...READ_METHODS, ...WRITE_METHODS]) {
