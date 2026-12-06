@@ -15,6 +15,7 @@ import type {
   DesignDecision,
   DesignPrinciple,
   DesignToken,
+  Foundations,
   Id,
   Project,
   Session,
@@ -22,6 +23,7 @@ import type {
   ValidationRun,
 } from "@/domain/types";
 import { ServiceError, type DesignLifecycleService } from "../adapter";
+import { buildComponentProposal, contractFromDraft, defineFoundations } from "./foundation-writes";
 import { ARTIFACTS, ARTIFACT_EVIDENCE } from "./fixtures/artifacts";
 import { COMPONENTS, COMPONENT_EVIDENCE } from "./fixtures/components";
 import {
@@ -141,6 +143,18 @@ export function createDemoServiceWithState(initial?: Store): DemoServiceState {
     const current = db.projects.find((p) => p.id === projectId)?.contractRevision ?? "r0";
     return `r${Number(current.slice(1)) + 1}`;
   };
+
+  const foundationsOf = (projectId: Id): Foundations => ({
+    brand: db.brands.find((b) => b.projectId === projectId) ?? null,
+    tokens: byProject(db.tokens, projectId),
+    principles: byProject(db.principles, projectId),
+    rules: byProject(db.rules, projectId),
+    decisions: byProject(db.decisions, projectId).map(({ id, title, status }) => ({
+      id,
+      title,
+      status,
+    })),
+  });
 
   const exportFor = (projectId: Id, options?: { includeExperimental?: boolean }) => {
     const project = db.projects.find((p) => p.id === projectId);
@@ -331,21 +345,24 @@ export function createDemoServiceWithState(initial?: Store): DemoServiceState {
           }),
         );
       },
+      proposeComponent: async (projectId, input) =>
+        out(
+          addProposal(
+            buildComponentProposal(db, projectId, input, {
+              proposalId: proposalId(),
+              targetContractRevision: nextRevision(projectId),
+              createdAt: now(),
+            }),
+          ),
+        ),
     },
 
     foundations: {
-      get: (projectId) =>
-        out({
-          brand: db.brands.find((b) => b.projectId === projectId) ?? null,
-          tokens: byProject(db.tokens, projectId),
-          principles: byProject(db.principles, projectId),
-          rules: byProject(db.rules, projectId),
-          decisions: byProject(db.decisions, projectId).map(({ id, title, status }) => ({
-            id,
-            title,
-            status,
-          })),
-        }),
+      get: (projectId) => out(foundationsOf(projectId)),
+      define: async (projectId, input) => {
+        defineFoundations(db, projectId, input);
+        return out(foundationsOf(projectId));
+      },
     },
 
     decisions: {
@@ -594,6 +611,21 @@ export function createDemoServiceWithState(initial?: Store): DemoServiceState {
             },
           };
           if (!target.states.some((s) => s.id === state.id)) target.states.push(state);
+        }
+        if (input.decision === "approved" && proposal.change?.kind === "add-component") {
+          const { componentId, draft } = proposal.change;
+          if (!byProject(db.components, projectId).some((c) => c.id === componentId))
+            db.components.push(
+              contractFromDraft({
+                projectId,
+                componentId,
+                draft,
+                proposalId: proposal.id,
+                contractRevision: proposal.targetContractRevision,
+                author: proposal.author,
+                date: now(),
+              }),
+            );
         }
         return out(proposal);
       },

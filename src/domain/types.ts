@@ -4,6 +4,8 @@
  * never on a concrete data source.
  */
 
+import type { ComponentDraft } from "./foundation-input";
+
 export type Id = string;
 export type IsoDate = string;
 export type JsonValue =
@@ -346,12 +348,22 @@ export interface ChangeProposal {
     note: string;
   };
   /** Machine-applicable change, executed by the service when the proposal is approved. */
-  change?: {
-    kind: "add-state";
-    componentId: Id;
-    state: { name: string; description: string; required: boolean };
-  };
+  change?: ProposalChange;
 }
+
+/** What approving a proposal does. Each kind is applied by the service, never by the caller. */
+export type ProposalChange =
+  | {
+      kind: "add-state";
+      componentId: Id;
+      state: { name: string; description: string; required: boolean };
+    }
+  | {
+      /** Registers a new draft component; nothing in it counts as verified. */
+      kind: "add-component";
+      componentId: Id;
+      draft: ComponentDraft;
+    };
 
 export type IntegrationStatus = "implemented" | "planned";
 export type ConnectionStatus = "connected" | "not-connected" | "not-available";
