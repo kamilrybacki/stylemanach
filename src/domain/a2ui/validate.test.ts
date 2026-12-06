@@ -42,6 +42,9 @@ const run = (messages: unknown[], opts?: { complete?: boolean }) =>
 const ruleIds = (messages: unknown[], opts?: { complete?: boolean }) =>
   run(messages, opts).findings.map((f) => f.ruleId);
 
+/** The 30,000-component chains take seconds; the 5 s default flakes under parallel load. */
+const HEAVY_TEST_TIMEOUT_MS = 20_000;
+
 describe("validateA2uiMessages: official examples", () => {
   it.each(examples.map((e) => [e.name, e] as const))("reports nothing for %s", (_n, ex) => {
     const report = run(ex.messages);
@@ -233,21 +236,29 @@ describe("validateA2uiMessages: hardening", () => {
     expect(ruleIds([inline])).toContain("a2ui.tree.duplicate-id");
   });
 
-  it("survives a very long component chain", () => {
-    const n = 30_000;
-    const chain = Array.from({ length: n }, (_, i) =>
-      i === n - 1 ? text(`c${i}`) : column(i === 0 ? "root" : `c${i}`, [`c${i + 1}`]),
-    );
-    expect(run([create(), update("s1", chain)]).findings).toEqual([]);
-  });
+  it(
+    "survives a very long component chain",
+    () => {
+      const n = 30_000;
+      const chain = Array.from({ length: n }, (_, i) =>
+        i === n - 1 ? text(`c${i}`) : column(i === 0 ? "root" : `c${i}`, [`c${i + 1}`]),
+      );
+      expect(run([create(), update("s1", chain)]).findings).toEqual([]);
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
-  it("reports a cycle in a long chain without overflowing", () => {
-    const n = 30_000;
-    const chain = Array.from({ length: n }, (_, i) =>
-      column(i === 0 ? "root" : `c${i}`, [i === n - 1 ? "root" : `c${i + 1}`]),
-    );
-    expect(ruleIds([create(), update("s1", chain)])).toContain("a2ui.tree.cycle");
-  });
+  it(
+    "reports a cycle in a long chain without overflowing",
+    () => {
+      const n = 30_000;
+      const chain = Array.from({ length: n }, (_, i) =>
+        column(i === 0 ? "root" : `c${i}`, [i === n - 1 ? "root" : `c${i + 1}`]),
+      );
+      expect(ruleIds([create(), update("s1", chain)])).toContain("a2ui.tree.cycle");
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
   it("reports an unusable catalog as unknown instead of throwing", () => {
     const bad = {

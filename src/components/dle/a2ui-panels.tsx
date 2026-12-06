@@ -123,6 +123,7 @@ export function StreamValidator({
   const [text, setText] = useState("");
   const [complete, setComplete] = useState(true);
   const [report, setReport] = useState<ValidationReport | null>(null);
+  const [checked, setChecked] = useState({ count: 0, complete: true });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [activeId, setActiveId] = useState("");
@@ -137,7 +138,9 @@ export function StreamValidator({
     }
     setBusy(true);
     try {
-      setReport(await service.a2ui.validateMessages(projectId, parsed.messages, { complete }));
+      const next = await service.a2ui.validateMessages(projectId, parsed.messages, { complete });
+      setChecked({ count: parsed.messages.length, complete });
+      setReport(next);
       setError(null);
     } catch (cause) {
       setReport(null);
@@ -198,6 +201,11 @@ export function StreamValidator({
             <p className="mb-3 text-[13px]">
               <Label>Verdict</Label>{" "}
               <span className="font-semibold">{report.valid ? "Valid" : "Not valid"}</span>
+              <span className="text-muted-foreground">
+                {" "}
+                · {checked.count} {checked.count === 1 ? "message" : "messages"} checked
+                {checked.complete ? "" : ", stream unfinished"}
+              </span>
               {!report.valid ? (
                 <span className="text-muted-foreground">
                   {" "}
