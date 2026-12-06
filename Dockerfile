@@ -5,6 +5,7 @@ WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 RUN bun install --frozen-lockfile
 COPY . .
+ENV VITE_SERVICE_MODE=remote
 RUN NITRO_PRESET=node-server bun run build
 
 FROM node:22-slim

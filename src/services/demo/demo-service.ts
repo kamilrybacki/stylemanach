@@ -35,7 +35,7 @@ import {
 import { DECISIONS, INTEGRATION_WORKSPACE, PROJECTS, PROPOSALS } from "./fixtures/records";
 import { RULES, RUNS } from "./fixtures/validation";
 
-interface Store {
+export interface Store {
   projects: Project[];
   artifacts: DesignArtifact[];
   evidence: ArtifactEvidence[];
@@ -74,7 +74,12 @@ const now = () => new Date().toISOString();
  * Replace it with an API-backed implementation in `src/services/index.ts`; no view imports this file.
  */
 export function createDemoService(): DesignLifecycleService {
-  const db: Store = structuredClone({
+  return createDemoServiceWithState().service;
+}
+
+/** The seed data every fresh store starts from. */
+export function seedStore(): Store {
+  return structuredClone({
     projects: PROJECTS,
     artifacts: ARTIFACTS,
     evidence: [...ARTIFACT_EVIDENCE, ...COMPONENT_EVIDENCE],
@@ -88,6 +93,19 @@ export function createDemoService(): DesignLifecycleService {
     proposals: PROPOSALS,
     specs: [],
   });
+}
+
+/** The demo service plus access to its state, so a persistence layer can load and save it. */
+export interface DemoServiceState {
+  service: DesignLifecycleService;
+  /** A deep copy of the current state. */
+  getState(): Store;
+  /** Replaces the whole state with a deep copy of `next`. */
+  setState(next: Store): void;
+}
+
+export function createDemoServiceWithState(initial?: Store): DemoServiceState {
+  const db: Store = initial ? structuredClone(initial) : seedStore();
   const out = <T>(value: T): Promise<T> => Promise.resolve(structuredClone(value));
 
   const nextId = (prefix: string, ids: string[], width: number) => {
@@ -128,7 +146,7 @@ export function createDemoService(): DesignLifecycleService {
     });
   };
 
-  return {
+  const service: DesignLifecycleService = {
     session: () => out(SESSION),
 
     projects: {
@@ -611,6 +629,14 @@ export function createDemoService(): DesignLifecycleService {
           "This operation is not available in the demonstration adapter.",
         );
       },
+    },
+  };
+
+  return {
+    service,
+    getState: () => structuredClone(db),
+    setState: (next) => {
+      Object.assign(db, structuredClone(next));
     },
   };
 }
