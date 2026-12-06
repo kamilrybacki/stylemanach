@@ -1,4 +1,4 @@
-# Design Lifecycle Engine: container image for the homelab.
+# Design Lifecycle Engine: container image (Node server build).
 # The Lovable config builds for Cloudflare by default; NITRO_PRESET switches it to a Node server.
 FROM oven/bun:1.4-slim AS build
 WORKDIR /app

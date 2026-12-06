@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   check:
-    runs-on: homelab-ci
+    # Set the repository variable CI_RUNNER to use a self-hosted runner label.
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     services:
       postgres:
@@ -38,11 +39,11 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://postgres:test@localhost:${{ job.services.postgres.ports['5432'] }}/stylemanach_test
 
-  # The Helm chart lives in kamilrybacki/helm (charts/stylemanach); this job only publishes the image.
+  # Publishes the container image to GHCR as ghcr.io/<owner>/<repo>. Deployment is out of scope here.
   image:
     needs: [check]
     if: github.ref == 'refs/heads/main'
-    runs-on: homelab-ci
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -55,10 +56,16 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=long,prefix=
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           push: true
-          tags: |
-            ghcr.io/kamilrybacki/stylemanach:latest
-            ghcr.io/kamilrybacki/stylemanach:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
