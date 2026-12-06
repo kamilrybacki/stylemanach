@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as ApiMcpRouteImport } from './routes/api.mcp'
 import { Route as PProjectIdRouteImport } from './routes/p.$projectId'
 import { Route as PProjectIdIndexRouteImport } from './routes/p.$projectId.index'
@@ -30,6 +31,11 @@ import { Route as ApiPProjectIdA2uiCatalogDotjsonRouteImport } from './routes/ap
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMcpRoute = ApiMcpRouteImport.update({
@@ -123,6 +129,7 @@ const ApiPProjectIdA2uiCatalogDotjsonRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/mcp': typeof McpRoute
   '/api/mcp': typeof ApiMcpRoute
   '/p/$projectId': typeof PProjectIdRouteWithChildren
   '/p/$projectId/design-system': typeof PProjectIdDesignSystemRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/mcp': typeof McpRoute
   '/api/mcp': typeof ApiMcpRoute
   '/p/$projectId/design-system': typeof PProjectIdDesignSystemRoute
   '/p/$projectId/foundations': typeof PProjectIdFoundationsRoute
@@ -161,6 +169,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/mcp': typeof McpRoute
   '/api/mcp': typeof ApiMcpRoute
   '/p/$projectId': typeof PProjectIdRouteWithChildren
   '/p/$projectId/design-system': typeof PProjectIdDesignSystemRoute
@@ -182,6 +191,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/mcp'
     | '/api/mcp'
     | '/p/$projectId'
     | '/p/$projectId/design-system'
@@ -201,6 +211,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/mcp'
     | '/api/mcp'
     | '/p/$projectId/design-system'
     | '/p/$projectId/foundations'
@@ -219,6 +230,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/mcp'
     | '/api/mcp'
     | '/p/$projectId'
     | '/p/$projectId/design-system'
@@ -239,6 +251,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  McpRoute: typeof McpRoute
   ApiMcpRoute: typeof ApiMcpRoute
   PProjectIdRoute: typeof PProjectIdRouteWithChildren
   ApiPProjectIdA2uiCatalogDotjsonRoute: typeof ApiPProjectIdA2uiCatalogDotjsonRoute
@@ -251,6 +264,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mcp': {
@@ -406,6 +426,7 @@ const PProjectIdRouteWithChildren = PProjectIdRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  McpRoute: McpRoute,
   ApiMcpRoute: ApiMcpRoute,
   PProjectIdRoute: PProjectIdRouteWithChildren,
   ApiPProjectIdA2uiCatalogDotjsonRoute: ApiPProjectIdA2uiCatalogDotjsonRoute,
