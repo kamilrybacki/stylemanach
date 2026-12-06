@@ -1,0 +1,238 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-paper: var(--paper);
+  --color-plate: var(--plate);
+  --color-rule-strong: var(--rule-strong);
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-foreground: var(--cobalt-foreground);
+  --color-vermilion: var(--vermilion);
+  --color-vermilion-ink: var(--vermilion-ink);
+  --color-mustard: var(--mustard);
+  --color-mustard-ink: var(--mustard-ink);
+  --color-ink-panel: var(--ink-panel);
+  --color-ink-panel-foreground: var(--ink-panel-foreground);
+  --color-ink-panel-muted: var(--ink-panel-muted);
+  --color-ink-panel-border: var(--ink-panel-border);
+  --color-chart-1: var(--cobalt);
+  --color-chart-2: var(--vermilion);
+  --color-chart-3: var(--mustard);
+  --color-chart-4: var(--foreground);
+  --color-chart-5: var(--muted-foreground);
+  --color-sidebar: var(--paper);
+  --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-primary: var(--primary);
+  --color-sidebar-primary-foreground: var(--primary-foreground);
+  --color-sidebar-accent: var(--accent);
+  --color-sidebar-accent-foreground: var(--accent-foreground);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--ring);
+}
+
+/*
+ * Design Lifecycle Engine tokens. Documented in DESIGN.md at the project root.
+ * Neutral paper surfaces carry the interface; cobalt, vermilion and mustard carry meaning only.
+ */
+:root {
+  --radius: 0px;
+  --background: oklch(0.9573 0.0080 98.88) /* #F2F1EB */;
+  --foreground: oklch(0.2435 0.0000 89.88) /* #202020 */;
+  --paper: oklch(0.9843 0.0040 106.47) /* #FAFAF7 */;
+  --plate: oklch(0.9265 0.0107 100.83) /* #E8E7DF */;
+  --card: oklch(0.9843 0.0040 106.47) /* #FAFAF7 */;
+  --card-foreground: oklch(0.2435 0.0000 89.88) /* #202020 */;
+  --popover: oklch(0.9843 0.0040 106.47) /* #FAFAF7 */;
+  --popover-foreground: oklch(0.2435 0.0000 89.88) /* #202020 */;
+  --primary: oklch(0.2435 0.0000 89.88) /* #202020 */;
+  --primary-foreground: oklch(0.9843 0.0040 106.47) /* #FAFAF7 */;
+  --secondary: oklch(0.9265 0.0107 100.83) /* #E8E7DF */;
+  --secondary-foreground: oklch(0.2435 0.0000 89.88) /* #202020 */;
+  --muted: oklch(0.9265 0.0107 100.83) /* #E8E7DF */;
+  --muted-foreground: oklch(0.4839 0.0078 106.69) /* #5F5F5A */;
+  --accent: oklch(0.9265 0.0107 100.83) /* #E8E7DF */;
+  --accent-foreground: oklch(0.2435 0.0000 89.88) /* #202020 */;
+  --destructive: oklch(0.5359 0.1760 31.41) /* #BE3622 */;
+  --destructive-foreground: oklch(0.9843 0.0040 106.47) /* #FAFAF7 */;
+  --border: oklch(0.8780 0.0095 100.00) /* #D8D7D0 */;
+  --rule-strong: oklch(0.2435 0.0000 89.88) /* #202020 */;
+  --input: oklch(0.7107 0.0115 100.90) /* #A3A29A */;
+  --ring: oklch(0.4534 0.1740 264.80) /* #244BB5 */;
+  --cobalt: oklch(0.4534 0.1740 264.80) /* #244BB5 */;
+  --cobalt-foreground: oklch(0.9843 0.0040 106.47) /* #FAFAF7 */;
+  --vermilion: oklch(0.6006 0.1814 30.64) /* #D74936 */;
+  --vermilion-ink: oklch(0.5158 0.1707 31.35) /* #B5321F */;
+  --mustard: oklch(0.8046 0.1480 90.09) /* #E4BA37 */;
+  --mustard-ink: oklch(0.4772 0.0975 88.87) /* #735900 */;
+  --ink-panel: oklch(0.2435 0.0000 89.88) /* #202020 */;
+  --ink-panel-foreground: oklch(0.9573 0.0080 98.88) /* #F2F1EB */;
+  --ink-panel-muted: oklch(0.7301 0.0114 100.89) /* #A9A8A0 */;
+  --ink-panel-border: oklch(0.3474 0.0051 106.66) /* #3A3A37 */;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.1994 0.0039 106.75) /* #161614 */;
+  --foreground: oklch(0.9389 0.0094 99.99) /* #ECEBE4 */;
+  --paper: oklch(0.2296 0.0057 106.84) /* #1D1D1A */;
+  --plate: oklch(0.2836 0.0071 106.85) /* #2A2A26 */;
+  --card: oklch(0.2296 0.0057 106.84) /* #1D1D1A */;
+  --card-foreground: oklch(0.9389 0.0094 99.99) /* #ECEBE4 */;
+  --popover: oklch(0.2512 0.0037 106.66) /* #222220 */;
+  --popover-foreground: oklch(0.9389 0.0094 99.99) /* #ECEBE4 */;
+  --primary: oklch(0.9389 0.0094 99.99) /* #ECEBE4 */;
+  --primary-foreground: oklch(0.1994 0.0039 106.75) /* #161614 */;
+  --secondary: oklch(0.2836 0.0071 106.85) /* #2A2A26 */;
+  --secondary-foreground: oklch(0.9389 0.0094 99.99) /* #ECEBE4 */;
+  --muted: oklch(0.2836 0.0071 106.85) /* #2A2A26 */;
+  --muted-foreground: oklch(0.7172 0.0114 100.90) /* #A5A49C */;
+  --accent: oklch(0.2836 0.0071 106.85) /* #2A2A26 */;
+  --accent-foreground: oklch(0.9389 0.0094 99.99) /* #ECEBE4 */;
+  --destructive: oklch(0.6841 0.1544 31.47) /* #E9705B */;
+  --destructive-foreground: oklch(0.1994 0.0039 106.75) /* #161614 */;
+  --border: oklch(0.3269 0.0103 106.96) /* #35352F */;
+  --rule-strong: oklch(0.9389 0.0094 99.99) /* #ECEBE4 */;
+  --input: oklch(0.5256 0.0107 106.76) /* #6B6B64 */;
+  --ring: oklch(0.7324 0.1163 268.70) /* #8AA5F2 */;
+  --cobalt: oklch(0.7061 0.1277 268.56) /* #7F9CF0 */;
+  --cobalt-foreground: oklch(0.1994 0.0039 106.75) /* #161614 */;
+  --vermilion: oklch(0.6841 0.1544 31.47) /* #E9705B */;
+  --vermilion-ink: oklch(0.7290 0.1309 30.87) /* #EE8674 */;
+  --mustard: oklch(0.8046 0.1480 90.09) /* #E4BA37 */;
+  --mustard-ink: oklch(0.8046 0.1480 90.09) /* #E4BA37 */;
+  --ink-panel: oklch(0.1633 0.0021 106.63) /* #0E0E0D */;
+  --ink-panel-foreground: oklch(0.9389 0.0094 99.99) /* #ECEBE4 */;
+  --ink-panel-muted: oklch(0.6683 0.0116 100.92) /* #96958D */;
+  --ink-panel-border: oklch(0.2997 0.0071 106.82) /* #2E2E2A */;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-size: 14px;
+    line-height: 1.5;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-foreground);
+    color: var(--color-background);
+  }
+}
+
+/* Small uppercase metadata label. */
+@utility label-caps {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Identifiers, revisions, timestamps, technical values. */
+@utility mono-meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Display headings: bold, tight. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+}
+
+@utility heading {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+/* Diagonal hatch that marks intentionally empty regions (missing evidence). */
+@utility hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 7px,
+    color-mix(in oklab, var(--foreground) 9%, transparent) 7px 8px
+  );
+}

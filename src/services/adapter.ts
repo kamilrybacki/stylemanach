@@ -1,0 +1,116 @@
+import type { CatalogResult } from "@/domain/a2ui/catalog";
+import type { ValidationReport } from "@/domain/a2ui/validate";
+import type {
+  ArtifactEvidence,
+  ArtifactInspection,
+  ChangeProposal,
+  ComponentContract,
+  ComponentInspection,
+  DecisionInspection,
+  DesignArtifact,
+  DesignDecision,
+  Foundations,
+  Id,
+  IntegrationWorkspace,
+  Project,
+  ProposalInspection,
+  ProposeFromFindingInput,
+  ProposeStateInput,
+  RegisterArtifactInput,
+  RegisterStateReferenceInput,
+  ReviewProposalInput,
+  Session,
+  ValidationWorkspace,
+} from "@/domain/types";
+
+/**
+ * The single seam between the interface and its data source.
+ * The production implementation will call the Design Lifecycle Engine API;
+ * the demonstration implementation serves fixtures from memory.
+ * Every read and every mutation in the interface goes through this contract.
+ */
+export interface DesignLifecycleService {
+  session(): Promise<Session>;
+
+  projects: {
+    list(): Promise<Project[]>;
+    get(projectId: Id): Promise<Project | null>;
+  };
+
+  artifacts: {
+    list(projectId: Id): Promise<{
+      artifacts: DesignArtifact[];
+      components: Pick<ComponentContract, "id" | "name">[];
+    }>;
+    inspect(projectId: Id, artifactId: Id): Promise<ArtifactInspection | null>;
+    register(projectId: Id, input: RegisterArtifactInput): Promise<DesignArtifact>;
+  };
+
+  components: {
+    list(projectId: Id): Promise<ComponentContract[]>;
+    inspect(projectId: Id, componentId: Id): Promise<ComponentInspection | null>;
+    /** State definitions change approved contracts, so this opens a proposal instead of writing. */
+    proposeState(projectId: Id, input: ProposeStateInput): Promise<ChangeProposal>;
+  };
+
+  foundations: {
+    get(projectId: Id): Promise<Foundations>;
+  };
+
+  decisions: {
+    list(projectId: Id): Promise<DesignDecision[]>;
+    inspect(projectId: Id, decisionId: Id): Promise<DecisionInspection | null>;
+  };
+
+  validation: {
+    workspace(projectId: Id): Promise<ValidationWorkspace>;
+    proposeFromFinding(projectId: Id, input: ProposeFromFindingInput): Promise<ChangeProposal>;
+  };
+
+  evidence: {
+    list(projectId: Id): Promise<ArtifactEvidence[]>;
+    /** Registers a design reference. It is recorded as declared, never as verified. */
+    registerStateReference(
+      projectId: Id,
+      input: RegisterStateReferenceInput,
+    ): Promise<ArtifactEvidence>;
+  };
+
+  proposals: {
+    list(projectId: Id): Promise<ChangeProposal[]>;
+    inspect(projectId: Id, proposalId: Id): Promise<ProposalInspection | null>;
+    review(projectId: Id, proposalId: Id, input: ReviewProposalInput): Promise<ChangeProposal>;
+  };
+
+  a2ui: {
+    /** The project's approved components as an A2UI v1.0 catalog, with what was left out and why. */
+    exportCatalog(
+      projectId: Id,
+      options?: { includeExperimental?: boolean },
+    ): Promise<CatalogResult>;
+    /** Checks an agent's A2UI message stream against the project's exported catalog. */
+    validateMessages(
+      projectId: Id,
+      messages: readonly unknown[],
+      options?: { includeExperimental?: boolean; complete?: boolean },
+    ): Promise<ValidationReport>;
+  };
+
+  integrations: {
+    workspace(projectId: Id): Promise<IntegrationWorkspace>;
+    export(
+      projectId: Id,
+      operationId: Id,
+    ): Promise<{ filename: string; mime: string; content: string }>;
+  };
+}
+
+export class ServiceError extends Error {
+  constructor(
+    public readonly code: "not-found" | "forbidden" | "conflict" | "invalid",
+    message: string,
+  ) {
+    super(message);
+    this.name = "ServiceError";
+  }
+}
