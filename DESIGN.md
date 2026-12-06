@@ -107,3 +107,12 @@ Rules:
 
 Plain statements of fact. No marketing copy, no exclamation marks, no encouragement.
 Empty states say what is absent and how it gets there.
+
+## 9. Inventory
+
+Two inventories exist. Neither is a second place to define looks; both only record what exists.
+
+- `src/design-system/registry.ts` lists the interface's own components. Register a pattern there before using it in a second place.
+- `src/design-system/html-elements.ts` lists every HTML element (115, checked against the `html-tags` package) and every `<input type>`. Each element carries a category, a relevance (`visual`, `structural` or `non-visual`) and whether this interface renders it. `svg` and `math` stand for their child elements.
+
+An element is `inUse` only if it appears in the JSX of `src/`. A test scans the source and fails when the two disagree, so a new element is added to the inventory in the same change that first renders it.
