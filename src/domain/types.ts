@@ -27,6 +27,10 @@ export interface Project {
   provenance: Provenance;
 }
 
+export const PROJECT_NAME_MAX = 80;
+export const PROJECT_DESCRIPTION_MAX = 200;
+export const PROJECT_OWNER_MAX = 80;
+
 /** Input for a new, empty project. The identifier is derived from the name. */
 export interface CreateProjectInput {
   name: string;

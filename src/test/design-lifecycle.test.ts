@@ -275,6 +275,27 @@ describe("creating a project", () => {
     }
     await expect(service.projects.create({ name: "x".repeat(80) }, author)).resolves.toBeDefined();
   });
+
+  it("refuses an overlong description or owner", async () => {
+    const service = createDemoService();
+    await expect(
+      service.projects.create({ name: "Long Desc", description: "d".repeat(201) }, author),
+    ).rejects.toMatchObject({ code: "invalid" });
+    await expect(
+      service.projects.create({ name: "Long Owner", owner: "o".repeat(81) }, author),
+    ).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("gives a name in a non-Latin script a stable id instead of refusing it", async () => {
+    const service = createDemoService();
+    const first = await service.projects.create({ name: "東京" }, author);
+    expect(first.id).toMatch(/^project-[a-z0-9]+$/);
+    await expect(service.projects.create({ name: "東京" }, author)).rejects.toMatchObject({
+      code: "conflict",
+    });
+    const other = await service.projects.create({ name: "大阪" }, author);
+    expect(other.id).not.toBe(first.id);
+  });
 });
 
 describe("an empty project", () => {
@@ -291,7 +312,11 @@ describe("an empty project", () => {
     expect((await service.validation.workspace(id)).runs).toEqual([]);
     expect((await service.a2ui.exportCatalog(id)).exported).toEqual([]);
     expect(await service.foundations.get(id)).toBeDefined();
-    expect(await service.integrations.workspace(id)).toBeDefined();
+    // The integrations workspace describes the service (endpoints, tools, capabilities), not a
+    // project's data, so it is the same for every project and shows nothing of another project.
+    expect(await service.integrations.workspace(id)).toEqual(
+      await service.integrations.workspace(PROJECT),
+    );
   });
 });
 
