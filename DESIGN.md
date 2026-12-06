@@ -116,3 +116,18 @@ Two inventories exist. Neither is a second place to define looks; both only reco
 - `src/design-system/html-elements.ts` lists every HTML element (115, checked against the `html-tags` package) and every `<input type>`. Each element carries a category, a relevance (`visual`, `structural` or `non-visual`) and whether this interface renders it. `svg` and `math` stand for their child elements.
 
 An element is `inUse` only if it appears in the JSX of `src/`. A test scans the source and fails when the two disagree, so a new element is added to the inventory in the same change that first renders it.
+
+## 10. Collection
+
+The design system page (`/p/$projectId/design-system`) shows every element and input type as a collectible slot. It records progress; it does not define looks, and it uses no new colours.
+
+| Status | Glyph | Meaning |
+| --- | --- | --- |
+| Unlocked | open lock, cobalt | built in this interface, or specified with a look, at least one token and at least one state |
+| Sketched | pencil, mustard | a design exists but is missing a look, tokens or states |
+| Locked | closed lock, muted, dashed border | no design yet |
+
+- Slots belong to sets (the inventory categories plus input types). A set is complete when every slot in it is unlocked.
+- Progress is the unlocked share of all slots. Ranks at 0, 25, 50, 75 and 100 percent: Blank page, Sketchbook, Working set, Pattern library, Complete specimen.
+- Locked slots are filled in through MCP: `list_design_gaps` names what to do next, `get_style_guide` gives the allowed tokens and states, `define_design_element` records a design. Partial definitions accumulate across calls. Definitions that name colour values, shadows, rounding, gradients or translucency are refused, so every filled-in design stays inside this style.
+- Status is shown by glyph and word, never by colour alone.

@@ -42,12 +42,19 @@ describe("MCP protocol", () => {
     expect(((await res.json()) as any).result.protocolVersion).toBe("2025-06-18");
   });
 
-  it("answers ping and lists the three tools", async () => {
+  it("answers ping and lists the tools", async () => {
     const ping = await serveMcp(post(rpc("ping")), service);
     expect(((await ping.json()) as any).result).toEqual({});
     const list = await serveMcp(post(rpc("tools/list")), service);
     const names = ((await list.json()) as any).result.tools.map((t: { name: string }) => t.name);
-    expect(names).toEqual(["list_projects", "get_a2ui_catalog", "validate_a2ui_messages"]);
+    expect(names).toEqual([
+      "list_projects",
+      "get_a2ui_catalog",
+      "validate_a2ui_messages",
+      "get_style_guide",
+      "list_design_gaps",
+      "define_design_element",
+    ]);
   });
 
   it("returns 202 and no body for a notification", async () => {
@@ -161,11 +168,91 @@ describe("MCP tools", () => {
         get: () => Promise.resolve(null),
       },
       a2ui: service.a2ui,
+      designSystem: service.designSystem,
     };
     const res = await serveMcp(post(rpc("tools/call", { name: "list_projects" })), broken);
     const raw = await res.text();
     expect(raw).not.toContain("secret internals");
     expect(JSON.parse(raw).result.isError).toBe(true);
     spy.mockRestore();
+  });
+});
+
+describe("MCP design-system tools", () => {
+  const payload = (r: { body: any }) => JSON.parse(r.body.result.content[0].text);
+
+  it("get_style_guide returns the shared vocabulary", async () => {
+    const guide = payload(await call("get_style_guide", {}));
+    expect(guide.colourTokens).toContain("paper");
+    expect(guide.states).toContain("focus");
+    expect(guide.rules.length).toBeGreaterThan(0);
+  });
+
+  it("list_design_gaps reports progress, honours group and limit", async () => {
+    const all = payload(await call("list_design_gaps", { projectId: PROJECT }));
+    expect(all.progress.total).toBeGreaterThan(0);
+    expect(typeof all.rank).toBe("string");
+    expect(all.next.length).toBeLessThanOrEqual(10);
+    const forms = payload(
+      await call("list_design_gaps", { projectId: PROJECT, group: "tabular", limit: 2 }),
+    );
+    expect(forms.next).toHaveLength(2);
+    expect(forms.next.every((s: { set: string }) => s.set === "Tables")).toBe(true);
+  });
+
+  it("define_design_element sketches, then completes and unlocks an element", async () => {
+    const before = payload(await call("list_design_gaps", { projectId: PROJECT }));
+    const sketch = payload(
+      await call("define_design_element", {
+        projectId: PROJECT,
+        slotId: "html:dialog",
+        look: "A square plate over the page, bounded by a strong rule.",
+      }),
+    );
+    expect(sketch.slot).toMatchObject({ status: "sketched", missing: ["tokens", "states"] });
+    const done = payload(
+      await call("define_design_element", {
+        projectId: PROJECT,
+        slotId: "html:dialog",
+        tokens: ["plate", "rule-strong"],
+        states: ["focus"],
+      }),
+    );
+    expect(done.slot).toMatchObject({ status: "unlocked", missing: [] });
+    expect(done.slot.current.look).toContain("square plate");
+    expect(done.progress.unlocked).toBe(before.progress.unlocked + 1);
+  });
+
+  it("refuses forbidden looks, unknown tokens and built elements as tool errors", async () => {
+    const cases = [
+      { slotId: "html:meter", look: "Rounded with a soft shadow." },
+      { slotId: "html:meter", tokens: ["hotpink"] },
+      { slotId: "html:button", look: "Another button." },
+      { slotId: "html:nope", look: "x" },
+    ];
+    for (const c of cases) {
+      const { body } = await call("define_design_element", { projectId: PROJECT, ...c });
+      expect(body.error).toBeUndefined();
+      expect(body.result.isError).toBe(true);
+    }
+    const unknown = await call("define_design_element", {
+      projectId: "nope",
+      slotId: "html:meter",
+      look: "A flat bar.",
+    });
+    expect(unknown.body.result.isError).toBe(true);
+  });
+
+  it("rejects mistyped arguments as invalid params", async () => {
+    expect((await call("list_design_gaps", {})).body.error.code).toBe(-32602);
+    expect(
+      (await call("list_design_gaps", { projectId: PROJECT, group: "nope" })).body.error.code,
+    ).toBe(-32602);
+    expect((await call("list_design_gaps", { projectId: PROJECT, limit: 0 })).body.error.code).toBe(
+      -32602,
+    );
+    expect((await call("define_design_element", { projectId: PROJECT })).body.error.code).toBe(
+      -32602,
+    );
   });
 });

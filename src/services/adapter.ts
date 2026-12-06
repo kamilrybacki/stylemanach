@@ -1,6 +1,8 @@
 import type { CatalogResult } from "@/domain/a2ui/catalog";
 import type { ValidationReport } from "@/domain/a2ui/validate";
+import type { DefineElementInput, ElementSpec } from "@/domain/design-spec";
 import type {
+  Actor,
   ArtifactEvidence,
   ArtifactInspection,
   ChangeProposal,
@@ -94,6 +96,16 @@ export interface DesignLifecycleService {
       messages: readonly unknown[],
       options?: { includeExperimental?: boolean; complete?: boolean },
     ): Promise<ValidationReport>;
+  };
+
+  designSystem: {
+    /** The designs filled in so far for elements the interface does not build yet. */
+    specs(projectId: Id): Promise<ElementSpec[]>;
+    /**
+     * Fills in or completes the design of one element. Fields not given keep their value.
+     * Throws `invalid` when the definition leaves the style guide; the interface itself is unchanged.
+     */
+    defineElement(projectId: Id, input: DefineElementInput, author?: Actor): Promise<ElementSpec>;
   };
 
   integrations: {

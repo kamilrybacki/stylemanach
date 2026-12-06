@@ -61,6 +61,7 @@ const SECTIONS = [
   { index: "05", label: "Validation", to: "/p/$projectId/validation" },
   { index: "06", label: "Proposals", to: "/p/$projectId/proposals" },
   { index: "07", label: "Integrations", to: "/p/$projectId/integrations" },
+  { index: "08", label: "Design system", to: "/p/$projectId/design-system" },
 ] as const;
 
 function Mark() {

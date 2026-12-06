@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiMcpRouteImport } from './routes/api.mcp'
 import { Route as PProjectIdRouteImport } from './routes/p.$projectId'
 import { Route as PProjectIdIndexRouteImport } from './routes/p.$projectId.index'
+import { Route as PProjectIdDesignSystemRouteImport } from './routes/p.$projectId.design-system'
 import { Route as PProjectIdFoundationsRouteImport } from './routes/p.$projectId.foundations'
 import { Route as PProjectIdIntegrationsRouteImport } from './routes/p.$projectId.integrations'
 import { Route as PProjectIdValidationRouteImport } from './routes/p.$projectId.validation'
@@ -44,6 +45,11 @@ const PProjectIdRoute = PProjectIdRouteImport.update({
 const PProjectIdIndexRoute = PProjectIdIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => PProjectIdRoute,
+} as any)
+const PProjectIdDesignSystemRoute = PProjectIdDesignSystemRouteImport.update({
+  id: '/design-system',
+  path: '/design-system',
   getParentRoute: () => PProjectIdRoute,
 } as any)
 const PProjectIdFoundationsRoute = PProjectIdFoundationsRouteImport.update({
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/mcp': typeof ApiMcpRoute
   '/p/$projectId': typeof PProjectIdRouteWithChildren
+  '/p/$projectId/design-system': typeof PProjectIdDesignSystemRoute
   '/p/$projectId/foundations': typeof PProjectIdFoundationsRoute
   '/p/$projectId/integrations': typeof PProjectIdIntegrationsRoute
   '/p/$projectId/validation': typeof PProjectIdValidationRoute
@@ -136,6 +143,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/p/$projectId/design-system': typeof PProjectIdDesignSystemRoute
   '/p/$projectId/foundations': typeof PProjectIdFoundationsRoute
   '/p/$projectId/integrations': typeof PProjectIdIntegrationsRoute
   '/p/$projectId/validation': typeof PProjectIdValidationRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/api/mcp': typeof ApiMcpRoute
   '/p/$projectId': typeof PProjectIdRouteWithChildren
+  '/p/$projectId/design-system': typeof PProjectIdDesignSystemRoute
   '/p/$projectId/foundations': typeof PProjectIdFoundationsRoute
   '/p/$projectId/integrations': typeof PProjectIdIntegrationsRoute
   '/p/$projectId/validation': typeof PProjectIdValidationRoute
@@ -175,6 +184,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/mcp'
     | '/p/$projectId'
+    | '/p/$projectId/design-system'
     | '/p/$projectId/foundations'
     | '/p/$projectId/integrations'
     | '/p/$projectId/validation'
@@ -192,6 +202,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/api/mcp'
+    | '/p/$projectId/design-system'
     | '/p/$projectId/foundations'
     | '/p/$projectId/integrations'
     | '/p/$projectId/validation'
@@ -210,6 +221,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/mcp'
     | '/p/$projectId'
+    | '/p/$projectId/design-system'
     | '/p/$projectId/foundations'
     | '/p/$projectId/integrations'
     | '/p/$projectId/validation'
@@ -260,6 +272,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/p/$projectId/'
       preLoaderRoute: typeof PProjectIdIndexRouteImport
+      parentRoute: typeof PProjectIdRoute
+    }
+    '/p/$projectId/design-system': {
+      id: '/p/$projectId/design-system'
+      path: '/design-system'
+      fullPath: '/p/$projectId/design-system'
+      preLoaderRoute: typeof PProjectIdDesignSystemRouteImport
       parentRoute: typeof PProjectIdRoute
     }
     '/p/$projectId/foundations': {
@@ -350,6 +369,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface PProjectIdRouteChildren {
+  PProjectIdDesignSystemRoute: typeof PProjectIdDesignSystemRoute
   PProjectIdFoundationsRoute: typeof PProjectIdFoundationsRoute
   PProjectIdIntegrationsRoute: typeof PProjectIdIntegrationsRoute
   PProjectIdValidationRoute: typeof PProjectIdValidationRoute
@@ -365,6 +385,7 @@ interface PProjectIdRouteChildren {
 }
 
 const PProjectIdRouteChildren: PProjectIdRouteChildren = {
+  PProjectIdDesignSystemRoute: PProjectIdDesignSystemRoute,
   PProjectIdFoundationsRoute: PProjectIdFoundationsRoute,
   PProjectIdIntegrationsRoute: PProjectIdIntegrationsRoute,
   PProjectIdValidationRoute: PProjectIdValidationRoute,

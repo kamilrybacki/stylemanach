@@ -1,13 +1,19 @@
 import { z } from "zod";
 import { ServiceError } from "@/services/adapter";
 import type { DesignLifecycleService } from "@/services/adapter";
+import {
+  DESIGN_SYSTEM_TOOLS,
+  callDesignSystemTool,
+  isDesignSystemTool,
+} from "@/server/mcp-design-system";
 
 /**
  * A minimal, stateless MCP server (Streamable HTTP, JSON responses only).
- * It exposes the A2UI catalog and stream validation as tools so an agent can use them itself.
+ * It exposes the A2UI catalog and stream validation, and the tools that fill in the design system,
+ * so an agent can use them itself.
  */
 
-type McpService = Pick<DesignLifecycleService, "a2ui" | "projects">;
+type McpService = Pick<DesignLifecycleService, "a2ui" | "projects" | "designSystem">;
 
 const SUPPORTED_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
 const SERVER_INFO = { name: "design-lifecycle-engine", version: "0.1.0" } as const;
@@ -117,6 +123,7 @@ async function callTool(
         ),
       );
     }
+    if (isDesignSystemTool(name)) return await callDesignSystemTool(service, name, rawArgs);
     if (name === "get_a2ui_catalog") {
       const args = catalogArgs.safeParse(rawArgs);
       if (!args.success) return { invalid: z.prettifyError(args.error) };
@@ -187,14 +194,16 @@ async function handleMessage(message: unknown, service: McpService): Promise<Rpc
           serverInfo: SERVER_INFO,
           instructions:
             "Call list_projects, then get_a2ui_catalog for the project, build A2UI v1.0 " +
-            "messages against that catalog, and check them with validate_a2ui_messages.",
+            "messages against that catalog, and check them with validate_a2ui_messages. To grow " +
+            "the design system, call list_design_gaps, read get_style_guide, then define_design_element " +
+            "for one element at a time.",
         },
       };
     }
     case "ping":
       return { jsonrpc: "2.0", id, result: {} };
     case "tools/list":
-      return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
+      return { jsonrpc: "2.0", id, result: { tools: [...TOOLS, ...DESIGN_SYSTEM_TOOLS] } };
     case "tools/call": {
       const call = callParams.safeParse(params ?? {});
       if (!call.success) return failure(id, INVALID_PARAMS, "tools/call needs a tool name.");
