@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { CodeBlock, EmptyNote, Label, Mono, fieldClass } from "@/components/dle/primitives";
 import { FindingList, FindingSummary } from "@/components/dle/findings";
 import { Button } from "@/components/ui/button";
+import { catalogPath } from "@/domain/a2ui/endpoint";
 import { parseMessageStream } from "@/domain/a2ui/parse-stream";
 import { A2UI_VERSION } from "@/domain/a2ui/schemas";
 import type { CatalogResult } from "@/domain/a2ui/catalog";
@@ -72,6 +73,15 @@ export function CatalogPreview({
             <Label>Catalog id</Label> <Mono>{catalogId}</Mono>
           </p>
         ) : null}
+        <p className="mt-2 break-all text-xs text-muted-foreground">
+          <Label>Endpoint</Label>{" "}
+          <a
+            className="underline underline-offset-2"
+            href={catalogPath(projectId, includeExperimental)}
+          >
+            <Mono>{catalogPath(projectId, includeExperimental)}</Mono>
+          </a>
+        </p>
         {error ? (
           <p role="alert" className="mt-2 text-[13px] text-vermilion-ink">
             Export failed: {error}

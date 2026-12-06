@@ -72,4 +72,16 @@ describe("CatalogPreview", () => {
 
     await waitFor(() => expect(exportedCount()).toBe(withExperimental.exported.length));
   });
+  it("links to the endpoint an agent can fetch, following the experimental toggle", async () => {
+    const initial = await service.a2ui.exportCatalog(PROJECT);
+    render(<CatalogPreview projectId={PROJECT} initial={initial} componentNames={new Map()} />);
+    const link = () => screen.getByRole("link", { name: /\/api\/p\// });
+    expect(link()).toHaveAttribute("href", `/api/p/${PROJECT}/a2ui/catalog.json`);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /include experimental/i }));
+
+    await waitFor(() =>
+      expect(link()).toHaveAttribute("href", `/api/p/${PROJECT}/a2ui/catalog.json?experimental=1`),
+    );
+  });
 });

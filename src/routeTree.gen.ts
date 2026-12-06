@@ -23,6 +23,7 @@ import { Route as PProjectIdDesignsIndexRouteImport } from './routes/p.$projectI
 import { Route as PProjectIdDesignsArtifactIdRouteImport } from './routes/p.$projectId.designs.$artifactId'
 import { Route as PProjectIdProposalsIndexRouteImport } from './routes/p.$projectId.proposals.index'
 import { Route as PProjectIdProposalsProposalIdRouteImport } from './routes/p.$projectId.proposals.$proposalId'
+import { Route as ApiPProjectIdA2uiCatalogDotjsonRouteImport } from './routes/api.p.$projectId.a2ui.catalog[.]json'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -101,6 +102,12 @@ const PProjectIdProposalsProposalIdRoute =
     path: '/proposals/$proposalId',
     getParentRoute: () => PProjectIdRoute,
   } as any)
+const ApiPProjectIdA2uiCatalogDotjsonRoute =
+  ApiPProjectIdA2uiCatalogDotjsonRouteImport.update({
+    id: '/api/p/$projectId/a2ui/catalog.json',
+    path: '/api/p/$projectId/a2ui/catalog.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/decisions/': typeof PProjectIdDecisionsIndexRoute
   '/p/$projectId/designs/': typeof PProjectIdDesignsIndexRoute
   '/p/$projectId/proposals/': typeof PProjectIdProposalsIndexRoute
+  '/api/p/$projectId/a2ui/catalog.json': typeof ApiPProjectIdA2uiCatalogDotjsonRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -132,6 +140,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/decisions': typeof PProjectIdDecisionsIndexRoute
   '/p/$projectId/designs': typeof PProjectIdDesignsIndexRoute
   '/p/$projectId/proposals': typeof PProjectIdProposalsIndexRoute
+  '/api/p/$projectId/a2ui/catalog.json': typeof ApiPProjectIdA2uiCatalogDotjsonRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -149,6 +158,7 @@ export interface FileRoutesById {
   '/p/$projectId/decisions/': typeof PProjectIdDecisionsIndexRoute
   '/p/$projectId/designs/': typeof PProjectIdDesignsIndexRoute
   '/p/$projectId/proposals/': typeof PProjectIdProposalsIndexRoute
+  '/api/p/$projectId/a2ui/catalog.json': typeof ApiPProjectIdA2uiCatalogDotjsonRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -167,6 +177,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/decisions/'
     | '/p/$projectId/designs/'
     | '/p/$projectId/proposals/'
+    | '/api/p/$projectId/a2ui/catalog.json'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/decisions'
     | '/p/$projectId/designs'
     | '/p/$projectId/proposals'
+    | '/api/p/$projectId/a2ui/catalog.json'
   id:
     | '__root__'
     | '/'
@@ -198,11 +210,13 @@ export interface FileRouteTypes {
     | '/p/$projectId/decisions/'
     | '/p/$projectId/designs/'
     | '/p/$projectId/proposals/'
+    | '/api/p/$projectId/a2ui/catalog.json'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PProjectIdRoute: typeof PProjectIdRouteWithChildren
+  ApiPProjectIdA2uiCatalogDotjsonRoute: typeof ApiPProjectIdA2uiCatalogDotjsonRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -305,6 +319,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PProjectIdProposalsProposalIdRouteImport
       parentRoute: typeof PProjectIdRoute
     }
+    '/api/p/$projectId/a2ui/catalog.json': {
+      id: '/api/p/$projectId/a2ui/catalog.json'
+      path: '/api/p/$projectId/a2ui/catalog.json'
+      fullPath: '/api/p/$projectId/a2ui/catalog.json'
+      preLoaderRoute: typeof ApiPProjectIdA2uiCatalogDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -345,6 +366,7 @@ const PProjectIdRouteWithChildren = PProjectIdRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PProjectIdRoute: PProjectIdRouteWithChildren,
+  ApiPProjectIdA2uiCatalogDotjsonRoute: ApiPProjectIdA2uiCatalogDotjsonRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
