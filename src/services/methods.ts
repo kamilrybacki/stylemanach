@@ -29,6 +29,7 @@ export const READ_METHODS = [
 ] as const;
 
 export const WRITE_METHODS = [
+  "projects.create",
   "artifacts.register",
   "components.proposeState",
   "validation.proposeFromFinding",

@@ -36,6 +36,32 @@ describe("service RPC", () => {
     expect(await service.designSystem.specs("halden-monitor")).toHaveLength(1);
   });
 
+  it("creates a project over RPC and answers 200 with the new project", async () => {
+    const res = await serveRpc(
+      post({ method: "projects.create", args: [{ name: "RPC Plant" }] }),
+      createDemoService(),
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      ok: true;
+      result: { id: string; contractRevision: string };
+    };
+    expect(body.result).toMatchObject({ id: "rpc-plant", contractRevision: "r0" });
+  });
+
+  it("answers 409 for a taken project name and 400 for an invalid one", async () => {
+    const taken = await serveRpc(
+      post({ method: "projects.create", args: [{ name: "Halden Monitor" }] }),
+      createDemoService(),
+    );
+    expect(taken.status).toBe(409);
+    const invalid = await serveRpc(
+      post({ method: "projects.create", args: [{ name: "   " }] }),
+      createDemoService(),
+    );
+    expect(invalid.status).toBe(400);
+  });
+
   it("refuses a method that is not listed", async () => {
     for (const method of ["constructor", "__proto__", "projects.nope", "toString", 5]) {
       const res = await serveRpc(post({ method, args: [] }), createDemoService());

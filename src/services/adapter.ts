@@ -8,6 +8,7 @@ import type {
   ChangeProposal,
   ComponentContract,
   ComponentInspection,
+  CreateProjectInput,
   DecisionInspection,
   DesignArtifact,
   DesignDecision,
@@ -37,6 +38,11 @@ export interface DesignLifecycleService {
   projects: {
     list(): Promise<Project[]>;
     get(projectId: Id): Promise<Project | null>;
+    /**
+     * Creates an empty project at contract r0. Throws `invalid` for a name that cannot form an
+     * identifier and `conflict` when that identifier is already taken.
+     */
+    create(input: CreateProjectInput, author?: Actor): Promise<Project>;
   };
 
   artifacts: {

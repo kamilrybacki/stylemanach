@@ -224,6 +224,77 @@ describe("protected contracts in the service adapter", () => {
   });
 });
 
+describe("creating a project", () => {
+  it("creates an empty r0 project with a slug id and lists it", async () => {
+    const service = createDemoService();
+    const project = await service.projects.create(
+      { name: "Kestrel Ops", description: "Field tools", owner: "Ops team" },
+      author,
+    );
+    expect(project).toMatchObject({
+      id: "kestrel-ops",
+      name: "Kestrel Ops",
+      description: "Field tools",
+      owner: "Ops team",
+      contractRevision: "r0",
+      provenance: "demonstration",
+    });
+    expect(Number.isNaN(Date.parse(project.updatedAt))).toBe(false);
+    expect((await service.projects.list()).map((p) => p.id)).toContain("kestrel-ops");
+    expect((await service.projects.get("kestrel-ops"))?.name).toBe("Kestrel Ops");
+  });
+
+  it("slugs the name to lowercase ASCII words joined by hyphens", async () => {
+    const service = createDemoService();
+    const project = await service.projects.create({ name: "  Café — Plant #2  " }, author);
+    expect(project.id).toBe("cafe-plant-2");
+  });
+
+  it("defaults the owner to the author when none is given", async () => {
+    const service = createDemoService();
+    const project = await service.projects.create({ name: "Tidal" }, author);
+    expect(project.owner).toBe("Test Reviewer");
+    expect(project.description).toBe("");
+  });
+
+  it("refuses a name whose identifier is already taken, and creates nothing", async () => {
+    const service = createDemoService();
+    const before = (await service.projects.list()).length;
+    await expect(service.projects.create({ name: "Halden Monitor" }, author)).rejects.toMatchObject(
+      { code: "conflict" },
+    );
+    expect((await service.projects.list()).length).toBe(before);
+  });
+
+  it("refuses blank, symbol-only and overlong names as invalid", async () => {
+    const service = createDemoService();
+    for (const name of ["   ", "!!!", "x".repeat(81)]) {
+      await expect(service.projects.create({ name }, author)).rejects.toMatchObject({
+        code: "invalid",
+      });
+    }
+    await expect(service.projects.create({ name: "x".repeat(80) }, author)).resolves.toBeDefined();
+  });
+});
+
+describe("an empty project", () => {
+  it("answers every read without throwing and invents no coverage or results", async () => {
+    const service = createDemoService();
+    await service.projects.create({ name: "Empty Plant" }, author);
+    const id = "empty-plant";
+    expect(await service.components.list(id)).toEqual([]);
+    expect((await service.artifacts.list(id)).artifacts).toEqual([]);
+    expect(await service.decisions.list(id)).toEqual([]);
+    expect(await service.proposals.list(id)).toEqual([]);
+    expect(await service.evidence.list(id)).toEqual([]);
+    expect(await service.designSystem.specs(id)).toEqual([]);
+    expect((await service.validation.workspace(id)).runs).toEqual([]);
+    expect((await service.a2ui.exportCatalog(id)).exported).toEqual([]);
+    expect(await service.foundations.get(id)).toBeDefined();
+    expect(await service.integrations.workspace(id)).toBeDefined();
+  });
+});
+
 describe("demonstration data", () => {
   it("labels every validation run and evidence record as demonstration", async () => {
     const service = createDemoService();

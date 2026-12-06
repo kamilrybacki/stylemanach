@@ -345,4 +345,14 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
     states: ["default", "focus"],
     usedIn: ["Dialogs"],
   },
+  {
+    id: "dle.create-project-dialog",
+    name: "CreateProjectDialog",
+    source: "components/dle/create-project-dialog.tsx",
+    purpose:
+      "Dialog form that creates a new, empty project at r0 and opens it; entered from the project switcher.",
+    variants: [],
+    states: ["open", "submitting", "error"],
+    usedIn: ["Header"],
+  },
 ];

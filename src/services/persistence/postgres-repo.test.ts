@@ -53,6 +53,17 @@ suite("postgres repo", () => {
     ]);
   });
 
+  it("keeps a created project across a restart of the service", async () => {
+    const first = await createPersistentService(repo);
+    await first.projects.create({ name: "Kiln Works", owner: "Ops" }, agent);
+    const second = await createPersistentService(repo);
+    expect(await second.projects.get("kiln-works")).toMatchObject({
+      id: "kiln-works",
+      owner: "Ops",
+      contractRevision: "r0",
+    });
+  });
+
   it("opening the repo twice does not fail or lose data", async () => {
     await repo.save(seedStore());
     const again = await openPostgresRepo(DSN as string);

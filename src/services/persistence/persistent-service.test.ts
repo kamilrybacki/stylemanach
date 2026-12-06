@@ -57,6 +57,27 @@ describe("persistent service", () => {
     expect(saves).toEqual([["specs"]]);
   });
 
+  it("saves a created project under projects and keeps it across a restart", async () => {
+    const repo = createMemoryRepo();
+    const { repo: flaky, saves } = flakyRepo(repo);
+    const first = await createPersistentService(flaky);
+    saves.length = 0;
+    await first.projects.create({ name: "Kiln Works" }, agent);
+    expect(saves).toEqual([["projects"]]);
+    const second = await createPersistentService(repo);
+    expect((await second.projects.get("kiln-works"))?.contractRevision).toBe("r0");
+  });
+
+  it("saves nothing when creating a project is refused", async () => {
+    const { repo, saves } = flakyRepo(createMemoryRepo());
+    const svc = await createPersistentService(repo);
+    saves.length = 0;
+    await expect(svc.projects.create({ name: PROJECT }, agent)).rejects.toMatchObject({
+      code: "conflict",
+    });
+    expect(saves).toEqual([]);
+  });
+
   it("does not save when a write is refused", async () => {
     const { repo, saves } = flakyRepo(createMemoryRepo());
     const svc = await createPersistentService(repo);

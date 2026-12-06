@@ -69,6 +69,16 @@ const missingCell = (requirement: string): CoverageCell => ({
 });
 const now = () => new Date().toISOString();
 
+const PROJECT_NAME_MAX = 80;
+/** Lowercase ASCII words joined by hyphens; accents are folded and other symbols dropped. */
+const projectSlug = (name: string) =>
+  name
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
 /**
  * In-memory implementation of the service contract, backed by labelled demonstration fixtures.
  * Replace it with an API-backed implementation in `src/services/index.ts`; no view imports this file.
@@ -152,6 +162,30 @@ export function createDemoServiceWithState(initial?: Store): DemoServiceState {
     projects: {
       list: () => out(db.projects),
       get: (projectId) => out(db.projects.find((p) => p.id === projectId) ?? null),
+      create: async (input, author) => {
+        const name = input.name.trim();
+        if (name.length === 0 || name.length > PROJECT_NAME_MAX)
+          throw new ServiceError(
+            "invalid",
+            `A project name must be 1 to ${PROJECT_NAME_MAX} characters.`,
+          );
+        const id = projectSlug(name);
+        if (id.length === 0)
+          throw new ServiceError("invalid", "A project name needs at least one letter or digit.");
+        if (db.projects.some((p) => p.id === id))
+          throw new ServiceError("conflict", `A project with identifier ${id} already exists.`);
+        const project: Project = {
+          id,
+          name,
+          description: input.description?.trim() ?? "",
+          owner: input.owner?.trim() || author?.name || SESSION.user.name,
+          contractRevision: "r0",
+          updatedAt: now(),
+          provenance: "demonstration",
+        };
+        db.projects.push(project);
+        return out(project);
+      },
     },
 
     artifacts: {
