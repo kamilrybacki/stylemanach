@@ -104,7 +104,7 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
     purpose: "Marks demonstration results.",
     variants: [],
     states: ["default"],
-    usedIn: ["Artifact", "Component detail", "Validation", "Evidence"],
+    usedIn: ["Artifact", "Component detail", "Validation", "Evidence list", "Finding list"],
   },
   {
     id: "dle.plate",
@@ -123,7 +123,7 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
     purpose: "Hatched, outlined region for a reference that does not exist.",
     variants: [],
     states: ["default"],
-    usedIn: ["Components", "Component detail", "Foundations", "Proposal"],
+    usedIn: ["Components", "Component detail", "Foundations", "Decision", "Proposal"],
   },
   {
     id: "dle.viewer",
@@ -141,7 +141,7 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
     purpose: "Term and value rows.",
     variants: [],
     states: ["default"],
-    usedIn: ["Artifact", "Validation", "Proposal", "Integrations", "Settings"],
+    usedIn: ["Artifact", "Validation", "Proposal", "Integrations", "Header settings"],
   },
   {
     id: "dle.search-field",
@@ -213,7 +213,7 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
     purpose: "Compact validation findings with expected, actual and remediation.",
     variants: ["with action"],
     states: ["collapsed", "expanded", "located", "without geometry"],
-    usedIn: ["Artifact", "Validation"],
+    usedIn: ["Artifact", "Validation", "Integrations"],
   },
   {
     id: "dle.a2ui-panels",
@@ -261,6 +261,26 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
     usedIn: ["Designs", "Component detail", "Header"],
   },
   {
+    id: "dle.toast",
+    name: "Toaster",
+    source: "components/ui/sonner.tsx",
+    purpose:
+      "Transient confirmation or failure of a mutation, raised with toast() from sonner; mounted once in the root layout, flat and square.",
+    variants: ["success", "error"],
+    states: ["visible", "dismissed"],
+    usedIn: ["Dialogs", "Proposal review", "Validation", "Integrations"],
+  },
+  {
+    id: "dle.dropdown-menu",
+    name: "DropdownMenu",
+    source: "components/ui/dropdown-menu.tsx",
+    purpose:
+      "Short list of alternatives opened from a trigger; the project switcher in the header.",
+    variants: ["with label"],
+    states: ["closed", "open"],
+    usedIn: ["Header"],
+  },
+  {
     id: "dle.register-artifact-dialog",
     name: "RegisterArtifactDialog",
     source: "components/dle/register-artifact-dialog.tsx",
@@ -286,6 +306,6 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
     purpose: "Labelled form control in dialogs.",
     variants: ["with hint"],
     states: ["default", "focus"],
-    usedIn: ["Dialogs", "Proposal review"],
+    usedIn: ["Dialogs"],
   },
 ];
