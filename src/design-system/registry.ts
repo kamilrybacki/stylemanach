@@ -215,6 +215,15 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
     usedIn: ["Artifact", "Validation"],
   },
   {
+    id: "dle.a2ui-panels",
+    name: "CatalogPreview / StreamValidator",
+    source: "components/dle/a2ui-panels.tsx",
+    purpose: "A2UI catalog export with its omissions, and a validator for a pasted message stream.",
+    variants: ["with experimental components"],
+    states: ["no result", "parse error", "valid", "not valid"],
+    usedIn: ["Integrations"],
+  },
+  {
     id: "dle.evidence-list",
     name: "EvidenceList",
     source: "components/dle/evidence.tsx",

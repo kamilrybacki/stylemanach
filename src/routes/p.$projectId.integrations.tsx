@@ -11,6 +11,7 @@ import {
   PageHeader,
   SectionHeading,
 } from "@/components/dle/primitives";
+import { CatalogPreview, StreamValidator } from "@/components/dle/a2ui-panels";
 import { Status } from "@/components/dle/status";
 import { Button } from "@/components/ui/button";
 import type { TransferOperation } from "@/domain/types";
@@ -18,7 +19,18 @@ import { cn } from "@/lib/utils";
 import { service } from "@/services";
 
 export const Route = createFileRoute("/p/$projectId/integrations")({
-  loader: ({ params }) => service.integrations.workspace(params.projectId),
+  loader: async ({ params }) => {
+    const [workspace, catalog, components] = await Promise.all([
+      service.integrations.workspace(params.projectId),
+      service.a2ui.exportCatalog(params.projectId),
+      service.components.list(params.projectId),
+    ]);
+    return {
+      ...workspace,
+      catalog,
+      componentNames: new Map(components.map((c) => [c.id, c.name] as const)),
+    };
+  },
   head: () => ({
     meta: [
       { title: "Integrations — Design Lifecycle Engine" },
@@ -50,7 +62,9 @@ export const Route = createFileRoute("/p/$projectId/integrations")({
 
 function IntegrationsPage() {
   const { projectId } = Route.useParams();
-  const { api, mcp, agentConfig, integrations, operations } = Route.useLoaderData();
+  const { api, mcp, agentConfig, integrations, operations, catalog, componentNames } =
+    Route.useLoaderData();
+  const provenance = api.connection === "connected" ? "production" : "demonstration";
   const [toolName, setToolName] = useState(mcp.tools[0]?.name ?? "");
   const tool = mcp.tools.find((t) => t.name === toolName);
 
@@ -280,6 +294,29 @@ function IntegrationsPage() {
               </li>
             ))}
           </ul>
+        </section>
+        <section aria-labelledby="a2ui-catalog">
+          <SectionHeading
+            index="06"
+            title="A2UI catalog"
+            id="a2ui-catalog"
+            aside={<Mono className="text-muted-foreground">v1.0</Mono>}
+          />
+          <p className="mt-3 max-w-2xl text-[13px] text-muted-foreground">
+            The project&apos;s approved components, exported as an A2UI v1.0 catalog an agent can
+            render against.
+          </p>
+          <CatalogPreview projectId={projectId} initial={catalog} componentNames={componentNames} />
+        </section>
+
+        <section aria-labelledby="a2ui-validate">
+          <SectionHeading index="07" title="Validate an A2UI stream" id="a2ui-validate" />
+          <StreamValidator
+            projectId={projectId}
+            catalogId={catalog.catalog.catalogId ?? catalog.catalog.$id}
+            componentNames={componentNames}
+            provenance={provenance}
+          />
         </section>
       </div>
     </>
