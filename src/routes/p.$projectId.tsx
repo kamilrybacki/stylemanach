@@ -1,6 +1,7 @@
 import { Link, Outlet, createFileRoute, notFound, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, Moon, Settings, Sun } from "lucide-react";
 import { useState } from "react";
+import { CreateProjectDialog } from "@/components/dle/create-project-dialog";
 import { Label, Mono } from "@/components/dle/primitives";
 import { Facts } from "@/components/dle/primitives";
 import { useTheme } from "@/components/dle/theme";
@@ -87,6 +88,7 @@ function ProjectLayout() {
   const { project, projects, session } = Route.useLoaderData();
   const { theme, setTheme } = useTheme();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const demo = session.adapter.provenance === "demonstration";
 
@@ -132,6 +134,12 @@ function ProjectLayout() {
                   </Link>
                 </DropdownMenuItem>
               ))}
+              <DropdownMenuItem
+                className="label-caps mt-1 border-t pt-2 text-muted-foreground"
+                onSelect={() => setCreateOpen(true)}
+              >
+                New project
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <span className="hidden items-center gap-1.5 sm:flex" title="Current contract revision">
@@ -213,6 +221,8 @@ function ProjectLayout() {
           ) : null}
         </div>
       </footer>
+
+      <CreateProjectDialog open={createOpen} onOpenChange={setCreateOpen} />
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent>

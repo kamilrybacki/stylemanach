@@ -49,6 +49,7 @@ describe("MCP protocol", () => {
     const names = ((await list.json()) as any).result.tools.map((t: { name: string }) => t.name);
     expect(names).toEqual([
       "list_projects",
+      "create_project",
       "get_a2ui_catalog",
       "validate_a2ui_messages",
       "get_style_guide",
@@ -114,6 +115,37 @@ describe("MCP tools", () => {
     expect(projects.map((p) => p.id)).toContain(PROJECT);
   });
 
+  it("create_project makes an empty r0 project and returns its identity", async () => {
+    const { body } = await call("create_project", {
+      name: "MCP Probe Plant",
+      description: "Made by an agent",
+    });
+    expect(body.result.isError).toBeUndefined();
+    expect(JSON.parse(body.result.content[0].text)).toEqual({
+      id: "mcp-probe-plant",
+      name: "MCP Probe Plant",
+      contractRevision: "r0",
+    });
+    const listed = await call("list_projects", {});
+    const ids = JSON.parse(listed.body.result.content[0].text).map((p: { id: string }) => p.id);
+    expect(ids).toContain("mcp-probe-plant");
+  });
+
+  it("create_project reports a taken name as a tool error, not a protocol error", async () => {
+    const { body } = await call("create_project", { name: PROJECT });
+    expect(body.error).toBeUndefined();
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toContain("already exists");
+  });
+
+  it("create_project rejects missing or mistyped arguments as invalid params", async () => {
+    expect((await call("create_project", {})).body.error.code).toBe(-32602);
+    expect((await call("create_project", { name: 3 })).body.error.code).toBe(-32602);
+    expect((await call("create_project", { name: "Extra", colour: "red" })).body.error.code).toBe(
+      -32602,
+    );
+  });
+
   it("get_a2ui_catalog returns the exported catalog and a summary", async () => {
     const { body } = await call("get_a2ui_catalog", { projectId: PROJECT });
     const exported = await service.a2ui.exportCatalog(PROJECT, { includeExperimental: false });
@@ -166,6 +198,7 @@ describe("MCP tools", () => {
       projects: {
         list: () => Promise.reject(new Error("secret internals")),
         get: () => Promise.resolve(null),
+        create: () => Promise.reject(new Error("secret internals")),
       },
       a2ui: service.a2ui,
       designSystem: service.designSystem,

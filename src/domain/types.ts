@@ -27,6 +27,13 @@ export interface Project {
   provenance: Provenance;
 }
 
+/** Input for a new, empty project. The identifier is derived from the name. */
+export interface CreateProjectInput {
+  name: string;
+  description?: string;
+  owner?: string;
+}
+
 /** A visual reference. `fixture` media is drawn by the demonstration renderer; `image` is any URL. */
 export type Media =
   | { kind: "fixture"; key: string; variant: string; width: number; height: number }

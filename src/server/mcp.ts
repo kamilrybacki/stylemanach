@@ -44,6 +44,14 @@ const validateArgs = z.object({
   complete: z.boolean().optional(),
   includeExperimental: z.boolean().optional(),
 });
+const createProjectArgs = z
+  .object({
+    name: z.string(),
+    description: z.string().optional(),
+    owner: z.string().optional(),
+  })
+  .strict();
+const MCP_AUTHOR = { name: "MCP agent", kind: "agent" } as const;
 const callParams = z.object({
   name: z.string(),
   arguments: z.record(z.string(), z.unknown()).optional(),
@@ -54,6 +62,22 @@ const TOOLS = [
     name: "list_projects",
     description: "Lists the projects whose design contracts this service holds.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "create_project",
+    description:
+      "Creates a new project. This mutates data. The project starts empty at contract r0, with " +
+      "no components, artifacts or decisions, and is identified by a slug of its name.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "Project name, 1 to 80 characters." },
+        description: { type: "string", description: "Optional one-line description." },
+        owner: { type: "string", description: "Optional owner. Defaults to the agent." },
+      },
+      required: ["name"],
+      additionalProperties: false,
+    },
   },
   {
     name: "get_a2ui_catalog",
@@ -121,6 +145,21 @@ async function callTool(
         json(
           projects.map((p) => ({ id: p.id, name: p.name, contractRevision: p.contractRevision })),
         ),
+      );
+    }
+    if (name === "create_project") {
+      const args = createProjectArgs.safeParse(rawArgs);
+      if (!args.success) return { invalid: z.prettifyError(args.error) };
+      const project = await service.projects.create(
+        {
+          name: args.data.name,
+          ...(args.data.description === undefined ? {} : { description: args.data.description }),
+          ...(args.data.owner === undefined ? {} : { owner: args.data.owner }),
+        },
+        MCP_AUTHOR,
+      );
+      return text(
+        json({ id: project.id, name: project.name, contractRevision: project.contractRevision }),
       );
     }
     if (isDesignSystemTool(name)) return await callDesignSystemTool(service, name, rawArgs);
@@ -193,7 +232,8 @@ async function handleMessage(message: unknown, service: McpService): Promise<Rpc
           capabilities: { tools: { listChanged: false } },
           serverInfo: SERVER_INFO,
           instructions:
-            "Call list_projects, then get_a2ui_catalog for the project, build A2UI v1.0 " +
+            "Call list_projects, then get_a2ui_catalog for the project (to start a new, empty " +
+            "project, call create_project first), build A2UI v1.0 " +
             "messages against that catalog, and check them with validate_a2ui_messages. To grow " +
             "the design system, call list_design_gaps, read get_style_guide, then define_design_element " +
             "for one element at a time.",
