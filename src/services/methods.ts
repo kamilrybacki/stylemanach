@@ -32,6 +32,8 @@ export const WRITE_METHODS = [
   "projects.create",
   "artifacts.register",
   "components.proposeState",
+  "components.proposeComponent",
+  "foundations.define",
   "validation.proposeFromFinding",
   "evidence.registerStateReference",
   "proposals.review",

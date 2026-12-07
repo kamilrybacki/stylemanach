@@ -1,6 +1,7 @@
 import type { CatalogResult } from "@/domain/a2ui/catalog";
 import type { ValidationReport } from "@/domain/a2ui/validate";
 import type { DefineElementInput, ElementSpec } from "@/domain/design-spec";
+import type { DefineFoundationsInput, ProposeComponentInput } from "@/domain/foundation-input";
 import type {
   Actor,
   ArtifactEvidence,
@@ -59,10 +60,25 @@ export interface DesignLifecycleService {
     inspect(projectId: Id, componentId: Id): Promise<ComponentInspection | null>;
     /** State definitions change approved contracts, so this opens a proposal instead of writing. */
     proposeState(projectId: Id, input: ProposeStateInput): Promise<ChangeProposal>;
+    /**
+     * Opens a proposal to register a new component. Nothing is created until a reviewer approves
+     * it, and then only a draft contract whose states are declared, never verified. Throws
+     * `invalid` for an unknown token or a repeated name, and `conflict` when the component exists
+     * or already has an open proposal.
+     */
+    proposeComponent(projectId: Id, input: ProposeComponentInput): Promise<ChangeProposal>;
   };
 
   foundations: {
     get(projectId: Id): Promise<Foundations>;
+    /**
+     * Writes a project's brand, tokens, principles, rules and decisions as one idempotent batch.
+     * Records that already exist with the same content are kept; one that differs makes the whole
+     * batch a `conflict` that writes nothing. Throws `invalid` for malformed input, ids repeated
+     * in the batch, a token id that is the prefix of another, or a reference to a record that
+     * does not exist.
+     */
+    define(projectId: Id, input: DefineFoundationsInput): Promise<Foundations>;
   };
 
   decisions: {
