@@ -281,13 +281,21 @@ const assertDraft = (db: Store, projectId: Id, input: ParsedProposeComponentInpu
     if (repeated.length > 0)
       throw new ServiceError("invalid", `Repeated ${kind} names: ${repeated.join(", ")}.`);
   }
-  for (const state of input.states)
-    for (const name of state.variants)
-      if (!variants.includes(keyOf("variant", name)))
+  for (const state of input.states) {
+    const used = state.variants.map((name) => keyOf("variant", name));
+    const repeated = duplicates(used);
+    if (repeated.length > 0)
+      throw new ServiceError(
+        "invalid",
+        `State “${state.name}” repeats the variants: ${repeated.join(", ")}.`,
+      );
+    for (const [index, name] of state.variants.entries())
+      if (!variants.includes(used[index]!))
         throw new ServiceError(
           "invalid",
           `State “${state.name}” refers to the variant “${name}”, which the proposal does not declare.`,
         );
+  }
 };
 
 /** Builds the open new-component proposal. Creates no component; approval does. */

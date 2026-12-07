@@ -215,6 +215,60 @@ describe("foundations.define", () => {
     expect(getState()).toEqual(before);
   });
 
+  it.each([
+    ["a semicolon", "0; position: fixed"],
+    ["a brace", "0} body{display:none"],
+    ["url()", "url(https://evil.example/x.png)"],
+    ["an at-rule", "@import x"],
+    ["a comment", "0/* x */"],
+    ["an angle bracket", "<script>"],
+  ])("refuses a CSS value with %s", async (_label, value) => {
+    const { service, id } = await setup();
+    for (const family of ["spacing", "radius", "elevation", "border"] as const)
+      await expect(
+        service.foundations.define(id, {
+          tokens: [{ id: `${family}.test.one`, family, value, description: "x" }],
+        }),
+      ).rejects.toMatchObject({ code: "invalid" });
+    const body = foundations().tokens!.find((t) => t.family === "typography")!;
+    const typed = body.value as Record<string, unknown>;
+    for (const field of ["fontFamily", "fontSize", "lineHeight", "letterSpacing"])
+      await expect(
+        service.foundations.define(id, {
+          tokens: [
+            {
+              ...body,
+              value: { ...typed, [field]: value },
+            } as unknown as NonNullable<DefineFoundationsInput["tokens"]>[number],
+          ],
+        }),
+      ).rejects.toMatchObject({ code: "invalid" });
+    expect((await service.foundations.get(id)).tokens).toEqual([]);
+  });
+
+  it("still accepts quoted font families and ordinary CSS values", async () => {
+    const { service, id } = await setup();
+    const result = await service.foundations.define(id, {
+      tokens: [
+        { id: "spacing.card.pad", family: "spacing", value: "calc(1rem + 2px)", description: "x" },
+        { id: "elevation.card.flat", family: "elevation", value: "none", description: "x" },
+        {
+          id: "typography.mono.code",
+          family: "typography",
+          value: {
+            fontFamily: '"JetBrains Mono", ui-monospace, monospace',
+            fontSize: "13px",
+            fontWeight: 500,
+            lineHeight: "1.4",
+            letterSpacing: "-0.01em",
+          },
+          description: "Code.",
+        },
+      ],
+    });
+    expect(result.tokens).toHaveLength(3);
+  });
+
   it("refuses duplicate ids inside one batch", async () => {
     const { service, id } = await setup();
     const token = foundations().tokens![2]!;
@@ -331,6 +385,11 @@ describe("components.proposeComponent", () => {
           { name: "idle", description: "y", required: true, variants: [] },
         ],
       },
+      {
+        states: [
+          { name: "Idle", description: "x", required: true, variants: ["Default", "default"] },
+        ],
+      },
       { name: "!!!" },
     ];
     for (const override of bad)
@@ -399,6 +458,35 @@ describe("approving a new-component proposal", () => {
     const proposal = await service.components.proposeComponent(id, component({ tokenIds: [] }));
     await service.proposals.review(id, proposal.id, { decision: "rejected", note: "no" });
     expect(await service.components.list(id)).toEqual([]);
+  });
+
+  it("answers conflict and leaves the proposal open when the component already exists", async () => {
+    const first = await setup();
+    await first.service.foundations.define(first.id, foundations());
+    const proposal = await first.service.components.proposeComponent(first.id, component());
+    const approvedCopy = await setup();
+    await approvedCopy.service.foundations.define(approvedCopy.id, foundations());
+    const other = await approvedCopy.service.components.proposeComponent(
+      approvedCopy.id,
+      component(),
+    );
+    await approvedCopy.service.proposals.review(approvedCopy.id, other.id, {
+      decision: "approved",
+      note: "ok",
+    });
+    const [existing] = await approvedCopy.service.components.list(approvedCopy.id);
+    // The same component id appears in the first project after the proposal was opened.
+    const snapshot = first.getState();
+    snapshot.components.push({ ...existing!, projectId: first.id });
+    const { service } = createDemoServiceWithState(snapshot);
+    expect(() =>
+      service.proposals.review(first.id, proposal.id, { decision: "approved", note: "ok" }),
+    ).toThrow(expect.objectContaining({ code: "conflict" }));
+    const after = await service.proposals.list(first.id);
+    expect(after.find((p) => p.id === proposal.id)?.status).toBe("open");
+    expect(
+      (await service.components.list(first.id)).filter((c) => c.id === "cmp.status-badge"),
+    ).toHaveLength(1);
   });
 
   it("cannot be decided twice", async () => {

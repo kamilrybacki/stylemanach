@@ -21,16 +21,27 @@ const tokenId = z
   .string()
   .regex(TOKEN_ID, "A token id is a dotted lowercase path such as color.surface.app.");
 
+/**
+ * A CSS value that views write into a `style` attribute. It may not end a declaration or open a
+ * block (`;`, braces), carry markup or escapes, or load anything (`url(`, `@import`, comments), so a
+ * stored value can never add declarations of its own.
+ */
+const UNSAFE_CSS = /[;{}<>\\]|url\s*\(|@|\/\*|expression\s*\(/i;
+const cssText = (max: number) =>
+  text(max).refine((value) => !UNSAFE_CSS.test(value), {
+    message: "A CSS value may not contain ; { } < > \\ @ url( or comments.",
+  });
+
 export const typographyValueSchema = z.strictObject({
-  fontFamily: text(200),
-  fontSize: text(40),
+  fontFamily: cssText(200),
+  fontSize: cssText(40),
   fontWeight: z.number().int().min(100).max(900),
-  lineHeight: text(40),
-  letterSpacing: text(40),
+  lineHeight: cssText(40),
+  letterSpacing: cssText(40),
 });
 
 const tokenBase = { id: tokenId, description: text(600) };
-const cssValue = text(200);
+const cssValue = cssText(200);
 
 /** A token with a value that suits its family: hex colours, a typography object, CSS values. */
 export const tokenInputSchema = z.discriminatedUnion("family", [

@@ -579,6 +579,15 @@ export function createDemoServiceWithState(initial?: Store): DemoServiceState {
             "conflict",
             `Proposal ${proposal.id} was already ${proposal.status}.`,
           );
+        // Approving a new component must not mutate the record if the component is already there.
+        if (input.decision === "approved" && proposal.change?.kind === "add-component") {
+          const { componentId } = proposal.change;
+          if (byProject(db.components, projectId).some((c) => c.id === componentId))
+            throw new ServiceError(
+              "conflict",
+              `Component ${componentId} already exists; proposal ${proposal.id} stays open.`,
+            );
+        }
         proposal.status = input.decision;
         proposal.review = {
           decision: input.decision,
@@ -614,18 +623,17 @@ export function createDemoServiceWithState(initial?: Store): DemoServiceState {
         }
         if (input.decision === "approved" && proposal.change?.kind === "add-component") {
           const { componentId, draft } = proposal.change;
-          if (!byProject(db.components, projectId).some((c) => c.id === componentId))
-            db.components.push(
-              contractFromDraft({
-                projectId,
-                componentId,
-                draft,
-                proposalId: proposal.id,
-                contractRevision: proposal.targetContractRevision,
-                author: proposal.author,
-                date: now(),
-              }),
-            );
+          db.components.push(
+            contractFromDraft({
+              projectId,
+              componentId,
+              draft,
+              proposalId: proposal.id,
+              contractRevision: proposal.targetContractRevision,
+              author: proposal.author,
+              date: now(),
+            }),
+          );
         }
         return out(proposal);
       },
