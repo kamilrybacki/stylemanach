@@ -143,6 +143,12 @@ describe("MCP tools", () => {
   it("create_project rejects missing or mistyped arguments as invalid params", async () => {
     expect((await call("create_project", {})).body.error.code).toBe(-32602);
     expect((await call("create_project", { name: 3 })).body.error.code).toBe(-32602);
+    expect((await call("create_project", { name: "x".repeat(81) })).body.error.code).toBe(-32602);
+    expect((await call("create_project", { name: "   " })).body.error.code).toBe(-32602);
+    expect(
+      (await call("create_project", { name: "Fine", description: "d".repeat(201) })).body.error
+        .code,
+    ).toBe(-32602);
     expect((await call("create_project", { name: "Extra", colour: "red" })).body.error.code).toBe(
       -32602,
     );

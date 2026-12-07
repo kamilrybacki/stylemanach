@@ -1,6 +1,7 @@
 import { buildCatalog } from "@/domain/a2ui/catalog";
 import { validateA2uiMessages } from "@/domain/a2ui/validate";
 import type { ElementSpec } from "@/domain/design-spec";
+import { PROJECT_DESCRIPTION_MAX, PROJECT_NAME_MAX, PROJECT_OWNER_MAX } from "@/domain/types";
 import { toDesignMd, toDtcg } from "@/domain/token-formats";
 import { applyDefinition, validateDefinition } from "@/design-system/collection";
 import type {
@@ -71,15 +72,34 @@ const missingCell = (requirement: string): CoverageCell => ({
 });
 const now = () => new Date().toISOString();
 
-const PROJECT_NAME_MAX = 80;
 /** Lowercase ASCII words joined by hyphens; accents are folded and other symbols dropped. */
-const projectSlug = (name: string) =>
+const asciiSlug = (name: string) =>
   name
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+
+/** Short deterministic hash (FNV-1a) so a name in a non-Latin script still gets a stable id. */
+const shortHash = (text: string) => {
+  let hash = 0x811c9dc5;
+  for (const ch of text) {
+    hash ^= ch.codePointAt(0) ?? 0;
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(36).padStart(6, "0").slice(0, 8);
+};
+
+/**
+ * The identifier of a project is a slug of its name. A name with letters or digits that have no
+ * ASCII form (for example "東京") gets `project-<hash>`; a name with neither yields an empty id.
+ */
+const projectSlug = (name: string) => {
+  const ascii = asciiSlug(name);
+  if (ascii) return ascii;
+  return /[\p{L}\p{N}]/u.test(name) ? `project-${shortHash(name.normalize("NFC"))}` : "";
+};
 
 /**
  * In-memory implementation of the service contract, backed by labelled demonstration fixtures.
@@ -183,6 +203,18 @@ export function createDemoServiceWithState(initial?: Store): DemoServiceState {
             "invalid",
             `A project name must be 1 to ${PROJECT_NAME_MAX} characters.`,
           );
+        const description = input.description?.trim() ?? "";
+        const owner = input.owner?.trim() ?? "";
+        if (description.length > PROJECT_DESCRIPTION_MAX)
+          throw new ServiceError(
+            "invalid",
+            `A project description can be at most ${PROJECT_DESCRIPTION_MAX} characters.`,
+          );
+        if (owner.length > PROJECT_OWNER_MAX)
+          throw new ServiceError(
+            "invalid",
+            `A project owner can be at most ${PROJECT_OWNER_MAX} characters.`,
+          );
         const id = projectSlug(name);
         if (id.length === 0)
           throw new ServiceError("invalid", "A project name needs at least one letter or digit.");
@@ -191,8 +223,8 @@ export function createDemoServiceWithState(initial?: Store): DemoServiceState {
         const project: Project = {
           id,
           name,
-          description: input.description?.trim() ?? "",
-          owner: input.owner?.trim() || author?.name || SESSION.user.name,
+          description,
+          owner: owner || author?.name || SESSION.user.name,
           contractRevision: "r0",
           updatedAt: now(),
           provenance: "demonstration",

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PROJECT_DESCRIPTION_MAX, PROJECT_NAME_MAX, PROJECT_OWNER_MAX } from "@/domain/types";
 import { ServiceError } from "@/services/adapter";
 import type { DesignLifecycleService } from "@/services/adapter";
 import {
@@ -50,9 +51,9 @@ const validateArgs = z.object({
 });
 const createProjectArgs = z
   .object({
-    name: z.string(),
-    description: z.string().optional(),
-    owner: z.string().optional(),
+    name: z.string().trim().min(1).max(PROJECT_NAME_MAX),
+    description: z.string().trim().max(PROJECT_DESCRIPTION_MAX).optional(),
+    owner: z.string().trim().max(PROJECT_OWNER_MAX).optional(),
   })
   .strict();
 const MCP_AUTHOR = { name: "MCP agent", kind: "agent" } as const;

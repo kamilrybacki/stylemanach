@@ -11,10 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PROJECT_DESCRIPTION_MAX, PROJECT_NAME_MAX, PROJECT_OWNER_MAX } from "@/domain/types";
 import { service, ServiceError } from "@/services";
-
-const NAME_MAX = 80;
-const DESCRIPTION_MAX = 200;
 
 /**
  * Creates an empty project at r0 and opens its designs. Nothing is copied from another project:
@@ -40,16 +38,24 @@ export function CreateProjectDialog({
     event.preventDefault();
     setBusy(true);
     setError(null);
+    let projectId: string;
     try {
-      const project = await service.projects.create({ name, description, owner }, author);
-      await router.invalidate();
-      setName("");
-      setDescription("");
-      setOwner("");
-      onOpenChange(false);
-      await navigate({ to: "/p/$projectId/designs", params: { projectId: project.id } });
+      projectId = (await service.projects.create({ name, description, owner }, author)).id;
     } catch (cause) {
       setError(cause instanceof ServiceError ? cause.message : "The project could not be created.");
+      setBusy(false);
+      return;
+    }
+    // The project exists from here on: a failed refresh or navigation must not read as a failed create.
+    setName("");
+    setDescription("");
+    setOwner("");
+    onOpenChange(false);
+    try {
+      await router.invalidate();
+      await navigate({ to: "/p/$projectId/designs", params: { projectId } });
+    } catch {
+      // The project list refreshes on the next navigation.
     } finally {
       setBusy(false);
     }
@@ -73,7 +79,7 @@ export function CreateProjectDialog({
               onChange={(e) => setName(e.target.value)}
               className={fieldClass}
               placeholder="Kiln Works"
-              maxLength={NAME_MAX}
+              maxLength={PROJECT_NAME_MAX}
             />
           </Field>
           <Field label="Description">
@@ -81,7 +87,7 @@ export function CreateProjectDialog({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className={fieldClass}
-              maxLength={DESCRIPTION_MAX}
+              maxLength={PROJECT_DESCRIPTION_MAX}
             />
           </Field>
           <Field label="Owner" hint="Leave empty to use the signed-in name.">
@@ -90,6 +96,7 @@ export function CreateProjectDialog({
               onChange={(e) => setOwner(e.target.value)}
               className={fieldClass}
               placeholder={author.name}
+              maxLength={PROJECT_OWNER_MAX}
             />
           </Field>
           {error ? (
