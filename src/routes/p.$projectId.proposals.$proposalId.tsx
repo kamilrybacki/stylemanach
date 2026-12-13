@@ -3,7 +3,7 @@ import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { EvidenceList } from "@/components/dle/evidence";
-import { Plate, SpecimenPlate } from "@/components/dle/media";
+import { SpecimenPlate } from "@/components/dle/media";
 import {
   CodeBlock,
   EmptyNote,
@@ -84,7 +84,7 @@ const OP: Record<DiffEntry["op"], { mark: string; label: string; className: stri
 
 function ProposalReview() {
   const { projectId } = Route.useParams();
-  const { proposal, sourceArtifact, components, evidence } = Route.useLoaderData();
+  const { proposal, components, evidence } = Route.useLoaderData();
   const { session } = useProjectContext();
   const router = useRouter();
   const [note, setNote] = useState("");
@@ -361,39 +361,6 @@ function ProposalReview() {
               ],
             ]}
           />
-
-          <section>
-            <Label>Source design artifact</Label>
-            {sourceArtifact ? (
-              <Link
-                to="/p/$projectId/designs/$artifactId"
-                params={{ projectId, artifactId: sourceArtifact.id }}
-                search={
-                  proposal.sourceFindingId
-                    ? { tab: "validation", finding: proposal.sourceFindingId }
-                    : {}
-                }
-                className="group mt-2 block"
-              >
-                <Plate
-                  media={sourceArtifact.media}
-                  label={sourceArtifact.name}
-                  padding={10}
-                  className="aspect-4/3 w-full group-hover:bg-border"
-                />
-                <span className="mt-1.5 block font-medium underline-offset-4 group-hover:underline">
-                  {sourceArtifact.name}
-                </span>
-                <Mono className="text-muted-foreground">
-                  {sourceArtifact.id} · r{sourceArtifact.revisionNumber}
-                </Mono>
-              </Link>
-            ) : (
-              <p className="mt-2 border-y py-2 text-[13px] text-muted-foreground">
-                Not raised from an artifact.
-              </p>
-            )}
-          </section>
 
           <section>
             <Label>Affected components</Label>

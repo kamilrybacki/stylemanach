@@ -77,7 +77,7 @@ export function CoverageMatrix({
                       onClick={() => onSelect({ stateId: state.id, dimension })}
                       className={cn(
                         "flex h-9 w-full cursor-pointer items-center gap-2 px-3 -outline-offset-2",
-                        active ? "bg-foreground text-background" : "hover:bg-paper",
+                        active ? "bg-accent text-accent-foreground" : "hover:bg-paper",
                         !active &&
                           (cell.status === "verified" || cell.status === "not-applicable") &&
                           "text-muted-foreground",

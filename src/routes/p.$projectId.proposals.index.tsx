@@ -87,7 +87,7 @@ function ProposalIndex() {
   return (
     <>
       <PageHeader
-        index="06"
+        index="05"
         section="Proposals"
         title="Proposals"
         lede="How the design system changes. Each proposal carries its motivation, a structured diff and the evidence behind it."

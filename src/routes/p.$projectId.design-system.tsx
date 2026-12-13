@@ -70,7 +70,7 @@ function DesignSystemCollection() {
   return (
     <>
       <PageHeader
-        index="08"
+        index="07"
         section="Design system"
         title="Collection"
         lede="Every element and input type a design can use. What the interface builds is unlocked; the rest unlocks once its look, tokens and states are defined."

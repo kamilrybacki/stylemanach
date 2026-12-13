@@ -345,7 +345,7 @@ function FoundationsPage() {
   return (
     <>
       <PageHeader
-        index="03"
+        index="02"
         section="Foundations"
         title={brand ? `${brand.name} foundations` : "Foundations"}
         meta={

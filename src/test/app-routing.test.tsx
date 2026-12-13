@@ -14,4 +14,13 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches components and omits the removed designs section", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/p/halden-monitor/components").at(-1)?.routeId).toBe(
+      "/p/$projectId/components/",
+    );
+    expect(router.matchRoutes("/p/halden-monitor/designs").at(-1)?.routeId).toBe("/p/$projectId");
+  });
 });

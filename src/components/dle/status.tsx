@@ -11,7 +11,8 @@ interface Meta {
 
 /**
  * One vocabulary for every status in the interface. Shape carries the meaning,
- * colour reinforces it: cobalt confirms, vermilion contradicts, mustard is unresolved.
+ * colour reinforces it: emerald confirms, rose contradicts, amber is unresolved.
+ * Legacy tone identifiers resolve to the semantic palette in styles.css.
  */
 const META: Record<string, Meta> = {
   passed: { label: "Passed", glyph: "square", tone: "cobalt" },

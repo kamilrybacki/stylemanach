@@ -18,7 +18,7 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
     id: "dle.page-header",
     name: "PageHeader",
     source: "components/dle/primitives.tsx",
-    purpose: "Opens a section: index, display title, meta column, actions.",
+    purpose: "Opens a section with a restrained title, secondary metadata and one clear action.",
     variants: ["with lede", "with actions"],
     states: ["default"],
     usedIn: [
@@ -150,7 +150,16 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
     purpose: "Text filter.",
     variants: [],
     states: ["empty", "filled", "focus"],
-    usedIn: ["Designs", "Components", "Decisions"],
+    usedIn: ["Components", "Decisions"],
+  },
+  {
+    id: "dle.filter-panel",
+    name: "FilterPanel",
+    source: "components/dle/primitives.tsx",
+    purpose: "Progressively reveals secondary catalogue filters, with an active filter count.",
+    variants: ["with active count"],
+    states: ["collapsed", "expanded"],
+    usedIn: ["Components"],
   },
   {
     id: "dle.filter-select",
@@ -159,7 +168,7 @@ export const INTERFACE_COMPONENTS: RegisteredComponent[] = [
     purpose: "Labelled select for filters and sorting.",
     variants: [],
     states: ["default", "focus"],
-    usedIn: ["Designs", "Artifact", "Components", "Proposals"],
+    usedIn: ["Components", "Proposals"],
   },
   {
     id: "dle.segmented",

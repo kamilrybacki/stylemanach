@@ -23,8 +23,6 @@ import { Route as PProjectIdComponentsIndexRouteImport } from './routes/p.$proje
 import { Route as PProjectIdComponentsComponentIdRouteImport } from './routes/p.$projectId.components.$componentId'
 import { Route as PProjectIdDecisionsIndexRouteImport } from './routes/p.$projectId.decisions.index'
 import { Route as PProjectIdDecisionsDecisionIdRouteImport } from './routes/p.$projectId.decisions.$decisionId'
-import { Route as PProjectIdDesignsIndexRouteImport } from './routes/p.$projectId.designs.index'
-import { Route as PProjectIdDesignsArtifactIdRouteImport } from './routes/p.$projectId.designs.$artifactId'
 import { Route as PProjectIdProposalsIndexRouteImport } from './routes/p.$projectId.proposals.index'
 import { Route as PProjectIdProposalsProposalIdRouteImport } from './routes/p.$projectId.proposals.$proposalId'
 import { Route as ApiPProjectIdA2uiCatalogDotjsonRouteImport } from './routes/api.p.$projectId.a2ui.catalog[.]json'
@@ -103,17 +101,6 @@ const PProjectIdDecisionsDecisionIdRoute =
     path: '/decisions/$decisionId',
     getParentRoute: () => PProjectIdRoute,
   } as any)
-const PProjectIdDesignsIndexRoute = PProjectIdDesignsIndexRouteImport.update({
-  id: '/designs/',
-  path: '/designs/',
-  getParentRoute: () => PProjectIdRoute,
-} as any)
-const PProjectIdDesignsArtifactIdRoute =
-  PProjectIdDesignsArtifactIdRouteImport.update({
-    id: '/designs/$artifactId',
-    path: '/designs/$artifactId',
-    getParentRoute: () => PProjectIdRoute,
-  } as any)
 const PProjectIdProposalsIndexRoute =
   PProjectIdProposalsIndexRouteImport.update({
     id: '/proposals/',
@@ -146,11 +133,9 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/': typeof PProjectIdIndexRoute
   '/p/$projectId/components/$componentId': typeof PProjectIdComponentsComponentIdRoute
   '/p/$projectId/decisions/$decisionId': typeof PProjectIdDecisionsDecisionIdRoute
-  '/p/$projectId/designs/$artifactId': typeof PProjectIdDesignsArtifactIdRoute
   '/p/$projectId/proposals/$proposalId': typeof PProjectIdProposalsProposalIdRoute
   '/p/$projectId/components/': typeof PProjectIdComponentsIndexRoute
   '/p/$projectId/decisions/': typeof PProjectIdDecisionsIndexRoute
-  '/p/$projectId/designs/': typeof PProjectIdDesignsIndexRoute
   '/p/$projectId/proposals/': typeof PProjectIdProposalsIndexRoute
   '/api/p/$projectId/a2ui/catalog.json': typeof ApiPProjectIdA2uiCatalogDotjsonRoute
 }
@@ -166,11 +151,9 @@ export interface FileRoutesByTo {
   '/p/$projectId': typeof PProjectIdIndexRoute
   '/p/$projectId/components/$componentId': typeof PProjectIdComponentsComponentIdRoute
   '/p/$projectId/decisions/$decisionId': typeof PProjectIdDecisionsDecisionIdRoute
-  '/p/$projectId/designs/$artifactId': typeof PProjectIdDesignsArtifactIdRoute
   '/p/$projectId/proposals/$proposalId': typeof PProjectIdProposalsProposalIdRoute
   '/p/$projectId/components': typeof PProjectIdComponentsIndexRoute
   '/p/$projectId/decisions': typeof PProjectIdDecisionsIndexRoute
-  '/p/$projectId/designs': typeof PProjectIdDesignsIndexRoute
   '/p/$projectId/proposals': typeof PProjectIdProposalsIndexRoute
   '/api/p/$projectId/a2ui/catalog.json': typeof ApiPProjectIdA2uiCatalogDotjsonRoute
 }
@@ -188,11 +171,9 @@ export interface FileRoutesById {
   '/p/$projectId/': typeof PProjectIdIndexRoute
   '/p/$projectId/components/$componentId': typeof PProjectIdComponentsComponentIdRoute
   '/p/$projectId/decisions/$decisionId': typeof PProjectIdDecisionsDecisionIdRoute
-  '/p/$projectId/designs/$artifactId': typeof PProjectIdDesignsArtifactIdRoute
   '/p/$projectId/proposals/$proposalId': typeof PProjectIdProposalsProposalIdRoute
   '/p/$projectId/components/': typeof PProjectIdComponentsIndexRoute
   '/p/$projectId/decisions/': typeof PProjectIdDecisionsIndexRoute
-  '/p/$projectId/designs/': typeof PProjectIdDesignsIndexRoute
   '/p/$projectId/proposals/': typeof PProjectIdProposalsIndexRoute
   '/api/p/$projectId/a2ui/catalog.json': typeof ApiPProjectIdA2uiCatalogDotjsonRoute
 }
@@ -211,11 +192,9 @@ export interface FileRouteTypes {
     | '/p/$projectId/'
     | '/p/$projectId/components/$componentId'
     | '/p/$projectId/decisions/$decisionId'
-    | '/p/$projectId/designs/$artifactId'
     | '/p/$projectId/proposals/$proposalId'
     | '/p/$projectId/components/'
     | '/p/$projectId/decisions/'
-    | '/p/$projectId/designs/'
     | '/p/$projectId/proposals/'
     | '/api/p/$projectId/a2ui/catalog.json'
   fileRoutesByTo: FileRoutesByTo
@@ -231,11 +210,9 @@ export interface FileRouteTypes {
     | '/p/$projectId'
     | '/p/$projectId/components/$componentId'
     | '/p/$projectId/decisions/$decisionId'
-    | '/p/$projectId/designs/$artifactId'
     | '/p/$projectId/proposals/$proposalId'
     | '/p/$projectId/components'
     | '/p/$projectId/decisions'
-    | '/p/$projectId/designs'
     | '/p/$projectId/proposals'
     | '/api/p/$projectId/a2ui/catalog.json'
   id:
@@ -252,11 +229,9 @@ export interface FileRouteTypes {
     | '/p/$projectId/'
     | '/p/$projectId/components/$componentId'
     | '/p/$projectId/decisions/$decisionId'
-    | '/p/$projectId/designs/$artifactId'
     | '/p/$projectId/proposals/$proposalId'
     | '/p/$projectId/components/'
     | '/p/$projectId/decisions/'
-    | '/p/$projectId/designs/'
     | '/p/$projectId/proposals/'
     | '/api/p/$projectId/a2ui/catalog.json'
   fileRoutesById: FileRoutesById
@@ -370,20 +345,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PProjectIdDecisionsDecisionIdRouteImport
       parentRoute: typeof PProjectIdRoute
     }
-    '/p/$projectId/designs/': {
-      id: '/p/$projectId/designs/'
-      path: '/designs'
-      fullPath: '/p/$projectId/designs/'
-      preLoaderRoute: typeof PProjectIdDesignsIndexRouteImport
-      parentRoute: typeof PProjectIdRoute
-    }
-    '/p/$projectId/designs/$artifactId': {
-      id: '/p/$projectId/designs/$artifactId'
-      path: '/designs/$artifactId'
-      fullPath: '/p/$projectId/designs/$artifactId'
-      preLoaderRoute: typeof PProjectIdDesignsArtifactIdRouteImport
-      parentRoute: typeof PProjectIdRoute
-    }
     '/p/$projectId/proposals/': {
       id: '/p/$projectId/proposals/'
       path: '/proposals'
@@ -416,11 +377,9 @@ interface PProjectIdRouteChildren {
   PProjectIdIndexRoute: typeof PProjectIdIndexRoute
   PProjectIdComponentsComponentIdRoute: typeof PProjectIdComponentsComponentIdRoute
   PProjectIdDecisionsDecisionIdRoute: typeof PProjectIdDecisionsDecisionIdRoute
-  PProjectIdDesignsArtifactIdRoute: typeof PProjectIdDesignsArtifactIdRoute
   PProjectIdProposalsProposalIdRoute: typeof PProjectIdProposalsProposalIdRoute
   PProjectIdComponentsIndexRoute: typeof PProjectIdComponentsIndexRoute
   PProjectIdDecisionsIndexRoute: typeof PProjectIdDecisionsIndexRoute
-  PProjectIdDesignsIndexRoute: typeof PProjectIdDesignsIndexRoute
   PProjectIdProposalsIndexRoute: typeof PProjectIdProposalsIndexRoute
 }
 
@@ -432,11 +391,9 @@ const PProjectIdRouteChildren: PProjectIdRouteChildren = {
   PProjectIdIndexRoute: PProjectIdIndexRoute,
   PProjectIdComponentsComponentIdRoute: PProjectIdComponentsComponentIdRoute,
   PProjectIdDecisionsDecisionIdRoute: PProjectIdDecisionsDecisionIdRoute,
-  PProjectIdDesignsArtifactIdRoute: PProjectIdDesignsArtifactIdRoute,
   PProjectIdProposalsProposalIdRoute: PProjectIdProposalsProposalIdRoute,
   PProjectIdComponentsIndexRoute: PProjectIdComponentsIndexRoute,
   PProjectIdDecisionsIndexRoute: PProjectIdDecisionsIndexRoute,
-  PProjectIdDesignsIndexRoute: PProjectIdDesignsIndexRoute,
   PProjectIdProposalsIndexRoute: PProjectIdProposalsIndexRoute,
 }
 

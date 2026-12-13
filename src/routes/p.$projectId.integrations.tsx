@@ -88,7 +88,7 @@ function IntegrationsPage() {
   return (
     <>
       <PageHeader
-        index="07"
+        index="06"
         section="Integrations"
         title="Integrations"
         lede="The service is consumed through MCP and an HTTP API. This page documents both and shows which integrations exist today."
@@ -180,7 +180,7 @@ function IntegrationsPage() {
                     onClick={() => setToolName(t.name)}
                     className={cn(
                       "block w-full cursor-pointer px-2 py-2.5 text-left -outline-offset-2",
-                      t.name === toolName ? "bg-foreground text-background" : "hover:bg-paper",
+                      t.name === toolName ? "bg-accent text-accent-foreground" : "hover:bg-paper",
                     )}
                   >
                     <Mono className="font-medium">{t.name}</Mono>

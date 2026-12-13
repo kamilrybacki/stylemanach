@@ -1,5 +1,14 @@
-import { Check, Copy, LayoutGrid, List, Search } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  LayoutGrid,
+  List,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const formatDate = (iso: string) => iso.slice(0, 10);
@@ -191,25 +200,28 @@ export function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex h-8 max-w-full overflow-x-auto border border-input"
+      className="inline-flex h-10 max-w-full overflow-x-auto border border-border"
     >
       {options.map((option) => (
-        <button
+        <Button
+          variant="ghost"
           key={option.value}
           type="button"
+          title={option.label}
+          aria-label={option.label}
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-2.5 text-xs font-medium -outline-offset-2 transition-colors",
+            "flex h-full shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-3 text-xs font-medium -outline-offset-2 transition-colors",
             value === option.value
-              ? "bg-foreground text-background"
+              ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
               : "bg-paper text-muted-foreground hover:text-foreground",
           )}
         >
           {option.icon === "grid" ? <LayoutGrid className="size-3.5" aria-hidden="true" /> : null}
           {option.icon === "list" ? <List className="size-3.5" aria-hidden="true" /> : null}
-          {option.label}
-        </button>
+          {option.icon ? <span className="sr-only">{option.label}</span> : option.label}
+        </Button>
       ))}
     </div>
   );
@@ -333,6 +345,35 @@ export function TextTabs<T extends string>({
           ) : null}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Secondary controls remain available without competing with the visual catalogue. */
+export function FilterPanel({
+  children,
+  activeCount = 0,
+}: {
+  children: ReactNode;
+  activeCount?: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="contents">
+      <Button
+        variant="outline"
+        className="h-10 border-border"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls={id}
+      >
+        <SlidersHorizontal /> Filters{activeCount ? ` (${activeCount})` : ""}
+        <ChevronDown className={cn(open && "rotate-180")} />
+      </Button>
+      <div id={id} hidden={!open} className="order-last basis-full border-t pt-4">
+        <div className="flex flex-wrap items-center gap-3">{children}</div>
+      </div>
     </div>
   );
 }

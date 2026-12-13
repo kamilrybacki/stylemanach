@@ -1,8 +1,7 @@
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
-import { ARTIFACT_TYPE_LABEL } from "@/components/dle/artifact-meta";
-import { Plate, SpecimenPlate } from "@/components/dle/media";
+import { SpecimenPlate } from "@/components/dle/media";
 import { EmptyNote, Label, Mono, formatDate } from "@/components/dle/primitives";
 import { Status } from "@/components/dle/status";
 import { service } from "@/services";
@@ -71,7 +70,7 @@ function Part({ label, children }: { label: string; children: ReactNode }) {
 
 function DecisionDocument() {
   const { projectId } = Route.useParams();
-  const { decision, components, artifacts, principles } = Route.useLoaderData();
+  const { decision, components, principles } = Route.useLoaderData();
   const link = (id: string) => (
     <Link
       to="/p/$projectId/decisions/$decisionId"
@@ -167,35 +166,7 @@ function DecisionDocument() {
         className="col-span-12 border-t pt-6 lg:col-span-4 lg:border-l lg:border-t-0 lg:pl-6"
       >
         <Label>Influences</Label>
-        <h2 className="heading mt-1 text-xl">Artifacts</h2>
-        {artifacts.length === 0 ? (
-          <p className="mt-2 text-[13px] text-muted-foreground">No artifact is associated.</p>
-        ) : null}
-        <ul className="mt-3 grid grid-cols-2 gap-4">
-          {artifacts.map((a) => (
-            <li key={a.id}>
-              <Link
-                to="/p/$projectId/designs/$artifactId"
-                params={{ projectId, artifactId: a.id }}
-                className="group block"
-              >
-                <Plate
-                  media={a.media}
-                  label={a.name}
-                  padding={8}
-                  className="aspect-4/3 w-full group-hover:bg-border"
-                />
-                <span className="mt-1.5 block text-[13px] font-medium underline-offset-4 group-hover:underline">
-                  {a.name}
-                </span>
-                <Mono className="text-muted-foreground">
-                  {a.id} · {ARTIFACT_TYPE_LABEL[a.type]}
-                </Mono>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <h2 className="heading mt-8 text-xl">Components</h2>
+        <h2 className="heading mt-1 text-xl">Components</h2>
         {components.length === 0 ? (
           <p className="mt-2 text-[13px] text-muted-foreground">No component is associated.</p>
         ) : null}

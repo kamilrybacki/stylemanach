@@ -2,7 +2,6 @@ import { Link, createFileRoute, notFound, stripSearchParams } from "@tanstack/re
 import { ArrowLeft, Plus } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
-import { ARTIFACT_TYPE_LABEL } from "@/components/dle/artifact-meta";
 import { ProposeStateDialog, RegisterReferenceDialog } from "@/components/dle/component-dialogs";
 import {
   CoverageCellInspector,
@@ -105,7 +104,7 @@ const SHEET_DIMENSIONS: CoverageDimension[] = ["specification", "implementation"
 
 function ComponentWorkspace() {
   const { projectId } = Route.useParams();
-  const { component, evidence, decisions, proposals, artifacts, tokens } = Route.useLoaderData();
+  const { component, evidence, decisions, proposals, tokens } = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const set = (patch: Partial<z.infer<typeof searchSchema>>) =>
@@ -537,41 +536,11 @@ function ComponentWorkspace() {
             id="evidence"
             aside={<Mono className="text-muted-foreground">{evidence.length} records</Mono>}
           />
-          <div className="mt-4 grid grid-cols-12 gap-x-6 gap-y-6">
-            <div className="col-span-12 lg:col-span-8">
-              <EvidenceList
-                evidence={evidence}
-                emptyText="No evidence has been registered for this component."
-              />
-            </div>
-            <div className="col-span-12 lg:col-span-4">
-              <Label>Used in artifacts</Label>
-              <ul className="mt-2 divide-y border-y text-[13px]">
-                {artifacts.length === 0 ? (
-                  <li className="py-2 text-muted-foreground">
-                    No artifact references this component.
-                  </li>
-                ) : null}
-                {artifacts.map((a) => (
-                  <li
-                    key={a.id}
-                    className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-3 py-2"
-                  >
-                    <Mono>{a.id}</Mono>
-                    <span>
-                      <Link
-                        to="/p/$projectId/designs/$artifactId"
-                        params={{ projectId, artifactId: a.id }}
-                        className="underline-offset-4 hover:underline"
-                      >
-                        {a.name}
-                      </Link>{" "}
-                      <span className="text-muted-foreground">· {ARTIFACT_TYPE_LABEL[a.type]}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <div className="mt-4">
+            <EvidenceList
+              evidence={evidence}
+              emptyText="No evidence has been registered for this component."
+            />
           </div>
         </section>
 

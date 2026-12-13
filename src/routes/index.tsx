@@ -10,7 +10,7 @@ import { service } from "@/services";
 export const Route = createFileRoute("/")({
   beforeLoad: async () => {
     const first = (await service.projects.list())[0];
-    if (first) throw redirect({ to: "/p/$projectId/designs", params: { projectId: first.id } });
+    if (first) throw redirect({ to: "/p/$projectId/components", params: { projectId: first.id } });
   },
   component: NoProjects,
 });

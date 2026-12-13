@@ -1,62 +1,56 @@
-import { Link, createFileRoute, useRouter, stripSearchParams } from "@tanstack/react-router";
-import { useState } from "react";
-import { toast } from "sonner";
+import { Link, createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { z } from "zod";
-import { ARTIFACT_TYPE_LABEL } from "@/components/dle/artifact-meta";
-import { FindingList, FindingSummary, RESULT_ORDER } from "@/components/dle/findings";
+import { coverageGapText } from "@/components/dle/coverage";
 import {
-  DemoMark,
   EmptyNote,
   Facts,
   Label,
   Mono,
   PageHeader,
-  Segmented,
+  SectionHeading,
   TextTabs,
-  formatDate,
-  formatDateTime,
+  titleCase,
 } from "@/components/dle/primitives";
-import { useActor } from "@/components/dle/project";
-import { Status, StatusGlyph } from "@/components/dle/status";
-import {
-  FIT,
-  ViewerControls,
-  ViewerStage,
-  useFullscreen,
-  type Annotation,
-  type ViewTransform,
-} from "@/components/dle/viewer";
-import { Button } from "@/components/ui/button";
-import { countFindings, summarizeFindings } from "@/domain/rules";
-import type { ValidationFinding } from "@/domain/types";
+import { Status } from "@/components/dle/status";
+import { buildCollection } from "@/design-system/collection";
+import { summarizeCoverage } from "@/domain/rules";
+import { COVERAGE_DIMENSIONS } from "@/domain/types";
 import { cn } from "@/lib/utils";
 import { service } from "@/services";
 
 const searchSchema = z.object({
-  run: z.string().default("").catch(""),
-  result: z.string().default("all").catch("all"),
-  finding: z.string().default("").catch(""),
-  scope: z.string().default("current").catch("current"),
+  component: z.string().default("").catch(""),
+  status: z.string().default("all").catch("all"),
 });
 
 export const Route = createFileRoute("/p/$projectId/validation")({
   validateSearch: searchSchema,
-  // Keeps URLs short: values equal to the defaults are not written to the address.
   search: { middlewares: [stripSearchParams(searchSchema.parse({}))] },
-  loader: ({ params }) => service.validation.workspace(params.projectId),
+  loader: async ({ params }) => {
+    const [workspace, components, specs] = await Promise.all([
+      service.validation.workspace(params.projectId),
+      service.components.list(params.projectId),
+      service.designSystem.specs(params.projectId),
+    ]);
+    return {
+      rules: workspace.rules,
+      components,
+      collection: buildCollection(specs),
+    };
+  },
   head: () => ({
     meta: [
       { title: "Validation — Design Lifecycle Engine" },
       {
         name: "description",
         content:
-          "Deterministic validation results for submitted design artifacts: executed rules, findings, expected and actual values.",
+          "Completeness of component state definitions, design-system element specs, and active contract rules.",
       },
       { property: "og:title", content: "Validation — Design Lifecycle Engine" },
       {
         property: "og:description",
         content:
-          "Deterministic validation results for submitted design artifacts: executed rules, findings, expected and actual values.",
+          "Completeness of component state definitions, design-system element specs, and active contract rules.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -65,7 +59,7 @@ export const Route = createFileRoute("/p/$projectId/validation")({
   component: ValidationWorkspace,
   errorComponent: ({ error }) => (
     <div className="pt-10">
-      <EmptyNote title="Validation results could not be loaded">
+      <EmptyNote title="Validation workspace could not be loaded">
         {error instanceof Error ? error.message : "Unknown error"}
       </EmptyNote>
     </div>
@@ -75,11 +69,9 @@ export const Route = createFileRoute("/p/$projectId/validation")({
 
 function ValidationWorkspace() {
   const { projectId } = Route.useParams();
-  const { runs, rules, components, proposals } = Route.useLoaderData();
+  const { rules, components, collection } = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const router = useRouter();
-  const author = useActor();
   const set = (patch: Partial<z.infer<typeof searchSchema>>) =>
     void navigate({
       to: ".",
@@ -87,74 +79,44 @@ function ValidationWorkspace() {
       replace: true,
       resetScroll: false,
     });
-  const [view, setView] = useState<ViewTransform>(FIT);
-  const [fullscreen, setFullscreen] = useFullscreen();
-  const [busy, setBusy] = useState(false);
 
-  const ordered = [...runs].sort((a, b) => b.run.executedAt.localeCompare(a.run.executedAt));
-  const requested = ordered.find((r) => r.run.id === search.run);
-  const listed = ordered.filter(
-    (r) => search.scope === "all" || r.revision.isCurrent || r.run.id === requested?.run.id,
-  );
-  const selected = requested ?? listed[0];
-  const names = new Map(components.map((c) => [c.id, c.name]));
+  const rows = components.map((component) => ({
+    component,
+    summary: summarizeCoverage(component),
+  }));
 
-  const createProposal = async (finding: ValidationFinding) => {
-    if (!selected) return;
-    setBusy(true);
-    try {
-      const proposal = await service.validation.proposeFromFinding(projectId, {
-        runId: selected.run.id,
-        findingId: finding.id,
-        author,
-      });
-      await router.invalidate();
-      toast(`Opened ${proposal.id}`, { description: proposal.title });
-    } catch (cause) {
-      toast("The proposal could not be opened", {
-        description: cause instanceof Error ? cause.message : "Unknown error",
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
+  const attentionCount = rows.filter((r) => r.summary.verdict === "attention").length;
+  const incompleteCount = rows.filter((r) => r.summary.verdict === "incomplete").length;
+  const completeCount = rows.filter((r) => r.summary.verdict === "complete").length;
 
-  if (runs.length === 0) {
-    return (
-      <>
-        <PageHeader index="05" section="Validation" title="Validation" />
-        <div className="pt-8">
-          <EmptyNote title="No validation runs yet">
-            Runs appear when a structured artifact is submitted and the service executes the
-            project's rules against it.
-          </EmptyNote>
-        </div>
-      </>
-    );
-  }
+  const filtered = rows.filter((r) => {
+    if (search.status === "all") return true;
+    return r.summary.verdict === search.status;
+  });
 
-  const findings = selected?.run.findings ?? [];
-  const counts = countFindings(findings);
-  const shownFindings =
-    search.result === "all" ? findings : findings.filter((f) => f.result === search.result);
-  const annotations: Annotation[] = findings.flatMap((f) =>
-    f.region && (f.result === "failed" || f.result === "unknown")
-      ? [{ id: f.id, label: f.message, region: f.region }]
-      : [],
-  );
-  const numbers = new Map(annotations.map((a, i) => [a.id, i + 1]));
+  const selected =
+    filtered.find((r) => r.component.id === search.component) ??
+    rows.find((r) => r.component.id === search.component) ??
+    filtered[0];
 
   return (
     <>
       <PageHeader
-        index="05"
+        index="04"
         section="Validation"
         title="Validation"
-        lede="Results come from the service's deterministic rules. An unknown result means a rule could not be evaluated; it is not a pass."
+        lede="Completeness of individual component contracts, state definitions, style specs and active rules. An unknown or missing state is never treated as a pass."
         meta={
           <p className="flex flex-wrap gap-x-6 gap-y-1">
             <span>
-              <Mono className="text-foreground">{runs.length}</Mono> <Label>runs</Label>
+              <Mono className="text-foreground">{attentionCount + incompleteCount}</Mono>{" "}
+              <Label>components with gaps</Label>
+            </span>
+            <span>
+              <Mono className="text-foreground">
+                {collection.progress.unlocked}/{collection.progress.total}
+              </Mono>{" "}
+              <Label>element specs unlocked</Label>
             </span>
             <span>
               <Mono className="text-foreground">{rules.length}</Mono> <Label>rules</Label>
@@ -162,231 +124,214 @@ function ValidationWorkspace() {
           </p>
         }
       />
-      <div className="grid grid-cols-12 gap-x-6 gap-y-8 pt-6">
-        <section aria-label="Validation runs" className="col-span-12 lg:col-span-4 xl:col-span-3">
-          <div className="flex items-center justify-between gap-3 border-b border-rule-strong pb-2">
-            <Label>Runs</Label>
-            <Segmented
-              label="Runs shown"
-              value={search.scope === "all" ? "all" : "current"}
-              onChange={(scope) => set({ scope })}
+
+      <div className="grid gap-12 pt-8">
+        <section aria-labelledby="component-completeness">
+          <SectionHeading
+            index="01"
+            title="Component completeness"
+            id="component-completeness"
+            aside={
+              <Link
+                to="/p/$projectId/design-system"
+                params={{ projectId }}
+                className="label-caps text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                Element collection ({collection.progress.percent}%)
+              </Link>
+            }
+          />
+
+          <div className="mt-4">
+            <TextTabs
+              label="Components by completeness"
+              value={search.status}
+              onChange={(status) => set({ status, component: "" })}
               options={[
-                { value: "current", label: "Current revisions" },
-                { value: "all", label: "All" },
+                { value: "all", label: "All", count: rows.length },
+                { value: "attention", label: "Needs attention", count: attentionCount },
+                { value: "incomplete", label: "Incomplete", count: incompleteCount },
+                { value: "complete", label: "Complete", count: completeCount },
               ]}
             />
           </div>
-          <ul className="max-h-[22rem] divide-y overflow-y-auto border-b lg:max-h-none">
-            {listed.map(({ run, artifact, revision }) => {
-              const c = countFindings(run.findings);
-              const active = run.id === selected?.run.id;
-              return (
-                <li key={run.id}>
-                  <button
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      set({ run: run.id, finding: "", result: "all" });
-                      setView(FIT);
-                    }}
-                    className={cn(
-                      "grid w-full cursor-pointer gap-1 px-2 py-2.5 text-left -outline-offset-2",
-                      active ? "bg-foreground text-background" : "hover:bg-paper",
-                    )}
-                  >
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="truncate font-semibold">{artifact.name}</span>
-                      <Mono>r{revision.number}</Mono>
-                    </span>
-                    <span className="flex items-center justify-between gap-3">
-                      <Mono className={active ? "opacity-80" : "text-muted-foreground"}>
-                        {run.id} · {formatDate(run.executedAt)}
-                      </Mono>
-                      <span
-                        className="flex items-center gap-2.5 font-mono text-xs tabular-nums"
-                        aria-label={`${c.failed} failed, ${c.unknown} unknown, ${c.passed} passed, ${c["not-applicable"]} not applicable`}
+
+          {rows.length === 0 ? (
+            <div className="pt-6">
+              <EmptyNote title="No components registered">
+                Register components to check their state definitions and contract completeness.
+              </EmptyNote>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="pt-6">
+              <EmptyNote title="No component matches this filter" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-12 gap-x-6 gap-y-8 pt-6">
+              <ul className="col-span-12 max-h-[24rem] divide-y overflow-y-auto border-y lg:col-span-4 lg:max-h-none xl:col-span-3">
+                {filtered.map(({ component, summary }) => {
+                  const active = component.id === selected?.component.id;
+                  return (
+                    <li key={component.id}>
+                      <button
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => set({ component: component.id })}
+                        className={cn(
+                          "grid w-full cursor-pointer gap-1 px-2.5 py-2.5 text-left -outline-offset-2",
+                          active ? "bg-accent text-accent-foreground" : "hover:bg-paper",
+                        )}
                       >
-                        {RESULT_ORDER.map((result) => (
-                          <span
-                            key={result}
-                            className={cn(
-                              "flex items-center gap-1",
-                              c[result] === 0 && "opacity-40",
-                            )}
-                          >
-                            <StatusGlyph
-                              value={result}
-                              size={8}
-                              className={active ? "bg-background outline-2 outline-background" : ""}
-                            />
-                            {c[result]}
-                          </span>
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span className="truncate font-semibold">{component.name}</span>
+                          <Mono className="text-muted-foreground">{component.id}</Mono>
+                        </span>
+                        <span className="flex items-center justify-between gap-3 text-xs">
+                          <Status value={summary.verdict} />
+                          <Mono className="text-muted-foreground">
+                            {component.states.length} states
+                          </Mono>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {selected ? (
+                <div className="col-span-12 grid content-start gap-6 lg:col-span-8 xl:col-span-9">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-rule-strong pb-2">
+                    <h3 className="heading text-2xl md:text-3xl">
+                      <Link
+                        to="/p/$projectId/components/$componentId"
+                        params={{ projectId, componentId: selected.component.id }}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {selected.component.name}
+                      </Link>
+                      <Mono className="ml-3 align-middle text-muted-foreground">
+                        {selected.component.id} · {selected.component.version}
+                      </Mono>
+                    </h3>
+                    <Status value={selected.summary.verdict} className="text-[13px] font-medium" />
+                  </div>
+
+                  <Facts
+                    items={[
+                      ["Lifecycle", <Status key="l" value={selected.component.lifecycle} />],
+                      ["Category", selected.component.category],
+                      [
+                        "Required states",
+                        <Mono key="s">
+                          {selected.component.states.filter((s) => s.required).length} of{" "}
+                          {selected.component.states.length}
+                        </Mono>,
+                      ],
+                      ["Coverage gaps", coverageGapText(selected.summary)],
+                      [
+                        "Specimens",
+                        <Mono key="sp">
+                          {selected.component.states.filter((s) => Boolean(s.specimen)).length} of{" "}
+                          {selected.component.states.length} states
+                        </Mono>,
+                      ],
+                    ]}
+                  />
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[640px] border-collapse text-left text-[13px]">
+                      <thead>
+                        <tr className="border-b border-rule-strong">
+                          <th className="label-caps py-2 pr-3 font-medium text-muted-foreground">
+                            State
+                          </th>
+                          <th className="label-caps px-2 py-2 font-medium text-muted-foreground">
+                            Specimen
+                          </th>
+                          {COVERAGE_DIMENSIONS.map((dim) => (
+                            <th
+                              key={dim}
+                              className="label-caps px-2 py-2 font-medium text-muted-foreground"
+                            >
+                              {titleCase(dim)}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {selected.component.states.map((state) => (
+                          <tr key={state.id} className="border-b align-middle">
+                            <td className="py-2.5 pr-3">
+                              <span className="font-medium">{state.name}</span>
+                              {state.required ? (
+                                <Mono className="ml-2 text-muted-foreground">required</Mono>
+                              ) : null}
+                            </td>
+                            <td className="px-2 py-2.5">
+                              <Status value={state.specimen ? "verified" : "missing"} />
+                            </td>
+                            {COVERAGE_DIMENSIONS.map((dim) => (
+                              <td key={dim} className="px-2 py-2.5">
+                                <Status value={state.coverage[dim].status} />
+                              </td>
+                            ))}
+                          </tr>
                         ))}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          )}
         </section>
 
-        {selected ? (
-          <section aria-label="Selected run" className="col-span-12 lg:col-span-8 xl:col-span-9">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-rule-strong pb-2">
-              <h2 className="heading text-2xl md:text-3xl">
-                <Link
-                  to="/p/$projectId/designs/$artifactId"
-                  params={{ projectId, artifactId: selected.artifact.id }}
-                  search={{ rev: selected.revision.number, tab: "validation" }}
-                  className="underline-offset-4 hover:underline"
-                >
-                  {selected.artifact.name}
-                </Link>
-                <Mono className="ml-3 align-middle text-muted-foreground">
-                  {selected.artifact.id} · r{selected.revision.number}
-                  {selected.revision.isCurrent ? " · current" : ""}
-                </Mono>
-              </h2>
-              <span className="flex items-center gap-2">
-                <Status value={summarizeFindings(findings)} className="text-[13px] font-medium" />
-                {selected.run.provenance === "demonstration" ? <DemoMark /> : null}
-              </span>
+        <section aria-labelledby="validation-rules">
+          <SectionHeading
+            index="02"
+            title="Contract rules"
+            id="validation-rules"
+            aside={<Mono className="text-muted-foreground">{rules.length} active</Mono>}
+          />
+          {rules.length === 0 ? (
+            <div className="pt-6">
+              <EmptyNote title="No validation rules defined" />
             </div>
-
-            <div className="grid grid-cols-12 gap-x-6 gap-y-6 pt-5">
-              <div
-                className={cn(
-                  "col-span-12 flex flex-col xl:col-span-7",
-                  fullscreen ? "fixed inset-0 z-50 bg-background" : "h-[26rem] xl:h-[34rem]",
-                )}
-              >
-                <div className="flex items-center justify-between gap-3 pb-2">
-                  <Label>
-                    {ARTIFACT_TYPE_LABEL[selected.artifact.type]} · {annotations.length} located
-                    finding{annotations.length === 1 ? "" : "s"}
-                  </Label>
-                  <ViewerControls
-                    view={view}
-                    onViewChange={setView}
-                    fullscreen={fullscreen}
-                    onFullscreenChange={setFullscreen}
-                  />
-                </div>
-                <ViewerStage
-                  media={selected.revision.media}
-                  label={`${selected.artifact.name}, revision r${selected.revision.number}`}
-                  view={view}
-                  onViewChange={setView}
-                  annotations={annotations}
-                  activeAnnotation={search.finding}
-                  onAnnotationSelect={(finding) => set({ finding, result: "all" })}
-                />
-              </div>
-
-              <div className="col-span-12 grid content-start gap-5 xl:col-span-5">
-                <FindingSummary findings={findings} provenance={selected.run.provenance} />
-                <Facts
-                  items={[
-                    ["Run", <Mono key="r">{selected.run.id}</Mono>],
-                    ["Contract revision", <Mono key="c">{selected.run.contractRevision}</Mono>],
-                    ["Executed", <Mono key="e">{formatDateTime(selected.run.executedAt)}</Mono>],
-                    ["Engine", <Mono key="g">{selected.run.engine}</Mono>],
-                    [
-                      "Executed rules",
-                      <Mono key="x">
-                        {findings.length - counts["not-applicable"]} of {findings.length}
-                      </Mono>,
-                    ],
-                    [
-                      "Input capabilities",
-                      <Mono key="k">{selected.run.inputCapabilities.join(", ")}</Mono>,
-                    ],
-                    [
-                      "Affected components",
-                      [
-                        ...new Set(
-                          findings
-                            .filter((f) => f.result === "failed" || f.result === "unknown")
-                            .flatMap((f) => f.componentIds),
-                        ),
-                      ]
-                        .map((id) => names.get(id) ?? id)
-                        .join(", ") || "—",
-                    ],
-                  ]}
-                />
-              </div>
-
-              <div className="col-span-12">
-                <TextTabs
-                  label="Findings by result"
-                  value={search.result}
-                  onChange={(result) => set({ result, finding: "" })}
-                  options={[
-                    { value: "all", label: "All rules", count: findings.length },
-                    { value: "failed", label: "Failed checks", count: counts.failed },
-                    { value: "unknown", label: "Unknown", count: counts.unknown },
-                    { value: "passed", label: "Passed", count: counts.passed },
-                    {
-                      value: "not-applicable",
-                      label: "Not applicable",
-                      count: counts["not-applicable"],
-                    },
-                  ]}
-                />
-                {shownFindings.length === 0 ? (
-                  <p className="border-b py-4 text-[13px] text-muted-foreground">
-                    No rule has this result in this run.
-                  </p>
-                ) : (
-                  <FindingList
-                    findings={shownFindings}
-                    rules={rules}
-                    componentNames={names}
-                    activeId={search.finding}
-                    onSelect={(finding) => set({ finding })}
-                    annotationNumbers={numbers}
-                    action={(finding) => {
-                      if (!finding.suggestsProposal) return null;
-                      const existing = proposals.find((p) => p.sourceFindingId === finding.id);
-                      const subject =
-                        finding.suggestsProposal.type === "new-state"
-                          ? `state “${finding.suggestsProposal.subject}”`
-                          : `component ${finding.suggestsProposal.subject}`;
-                      return (
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3">
-                          <p className="text-muted-foreground">
-                            The contract does not know {subject}.
-                          </p>
-                          {existing ? (
-                            <Link
-                              to="/p/$projectId/proposals/$proposalId"
-                              params={{ projectId, proposalId: existing.id }}
-                              className="flex items-center gap-2 underline underline-offset-4"
-                            >
-                              <Status value={existing.status} hideLabel /> {existing.id}{" "}
-                              {existing.title}
-                            </Link>
-                          ) : (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={busy}
-                              onClick={() => void createProposal(finding)}
-                            >
-                              Create change proposal
-                            </Button>
-                          )}
-                        </div>
-                      );
-                    }}
-                  />
-                )}
-              </div>
+          ) : (
+            <div className="overflow-x-auto pt-4">
+              <table className="w-full min-w-[760px] border-collapse text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-rule-strong">
+                    {["Rule", "Severity", "Scope", "Description", "Remediation"].map((heading) => (
+                      <th
+                        key={heading}
+                        className="label-caps px-2 py-2 font-medium text-muted-foreground first:pl-0"
+                      >
+                        {heading}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rules.map((rule) => (
+                    <tr key={rule.id} className="border-b align-top">
+                      <td className="py-3 pr-3">
+                        <Mono className="font-medium">{rule.id}</Mono>
+                        <Mono className="block text-muted-foreground">{rule.revision}</Mono>
+                      </td>
+                      <td className="px-2 py-3">
+                        <Label>{rule.severity}</Label>
+                      </td>
+                      <td className="px-2 py-3 text-muted-foreground">{rule.scope}</td>
+                      <td className="px-2 py-3">{rule.description}</td>
+                      <td className="px-2 py-3 text-muted-foreground">{rule.remediation}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </section>
-        ) : null}
+          )}
+        </section>
       </div>
     </>
   );

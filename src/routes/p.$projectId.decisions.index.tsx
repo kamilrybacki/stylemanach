@@ -73,7 +73,7 @@ function DecisionIndex() {
   return (
     <>
       <PageHeader
-        index="04"
+        index="03"
         section="Decisions"
         title="Design Decisions"
         lede="Why the design system is the way it is. Each record keeps the context, the choice and what it cost."
@@ -163,8 +163,7 @@ function DecisionIndex() {
                   <span className="col-span-6 text-right md:col-span-2">
                     <Mono>{formatDate(d.date)}</Mono>
                     <span className="block text-xs text-muted-foreground">
-                      {d.componentIds.length} component{d.componentIds.length === 1 ? "" : "s"} ·{" "}
-                      {d.artifactIds.length} artifact{d.artifactIds.length === 1 ? "" : "s"}
+                      {d.componentIds.length} component{d.componentIds.length === 1 ? "" : "s"}
                     </span>
                   </span>
                 </Link>

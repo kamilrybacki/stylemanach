@@ -53,7 +53,7 @@ export function CreateProjectDialog({
     onOpenChange(false);
     try {
       await router.invalidate();
-      await navigate({ to: "/p/$projectId/designs", params: { projectId } });
+      await navigate({ to: "/p/$projectId/components", params: { projectId } });
     } catch {
       // The project list refreshes on the next navigation.
     } finally {
@@ -67,7 +67,7 @@ export function CreateProjectDialog({
         <DialogHeader>
           <DialogTitle>New project</DialogTitle>
           <DialogDescription>
-            Creates an empty project at contract r0, with no components, artifacts or decisions. Its
+            Creates an empty project at contract r0, with no components, tokens or decisions. Its
             identifier is derived from the name.
           </DialogDescription>
         </DialogHeader>

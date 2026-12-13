@@ -55,20 +55,19 @@ export const Route = createFileRoute("/p/$projectId")({
 });
 
 const SECTIONS = [
-  { index: "01", label: "Designs", to: "/p/$projectId/designs" },
-  { index: "02", label: "Components", to: "/p/$projectId/components" },
-  { index: "03", label: "Foundations", to: "/p/$projectId/foundations" },
-  { index: "04", label: "Decisions", to: "/p/$projectId/decisions" },
-  { index: "05", label: "Validation", to: "/p/$projectId/validation" },
-  { index: "06", label: "Proposals", to: "/p/$projectId/proposals" },
-  { index: "07", label: "Integrations", to: "/p/$projectId/integrations" },
-  { index: "08", label: "Design system", to: "/p/$projectId/design-system" },
+  { index: "01", label: "Components", to: "/p/$projectId/components" },
+  { index: "02", label: "Foundations", to: "/p/$projectId/foundations" },
+  { index: "03", label: "Decisions", to: "/p/$projectId/decisions" },
+  { index: "04", label: "Validation", to: "/p/$projectId/validation" },
+  { index: "05", label: "Proposals", to: "/p/$projectId/proposals" },
+  { index: "06", label: "Integrations", to: "/p/$projectId/integrations" },
+  { index: "07", label: "Design system", to: "/p/$projectId/design-system" },
 ] as const;
 
 function Mark() {
   return (
     <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true" className="shrink-0">
-      <rect x="1" y="1" width="13" height="13" fill="var(--cobalt)" />
+      <rect x="1" y="1" width="13" height="13" fill="var(--primary)" />
       <circle cx="24" cy="7.5" r="6.5" fill="var(--vermilion)" />
       <path d="M1 31 L7.5 18 L14 31 Z" fill="var(--mustard)" />
       <rect
@@ -95,12 +94,12 @@ function ProjectLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b border-rule-strong bg-background">
-        <div className="mx-auto flex h-11 max-w-[1680px] items-center gap-3 px-4 md:px-8">
+        <div className="mx-auto flex h-14 max-w-[1680px] items-center gap-3 px-4 md:px-8">
           <Link
-            to="/p/$projectId/designs"
+            to="/p/$projectId/components"
             params={{ projectId: project.id }}
             className="flex items-center gap-2"
-            aria-label="Design Lifecycle Engine, open the archive"
+            aria-label="Design Lifecycle Engine, open components"
           >
             <Mark />
             <span className="heading hidden text-[13px] uppercase tracking-[0.08em] xl:inline">
@@ -122,7 +121,7 @@ function ProjectLayout() {
               {projects.map((p) => (
                 <DropdownMenuItem key={p.id} asChild>
                   <Link
-                    to="/p/$projectId/designs"
+                    to="/p/$projectId/components"
                     params={{ projectId: p.id }}
                     className="flex cursor-pointer flex-col items-start gap-0.5"
                   >
@@ -176,7 +175,7 @@ function ProjectLayout() {
           </div>
         </div>
         <nav aria-label="Sections" className="border-t">
-          <ul className="mx-auto flex max-w-[1680px] gap-x-6 overflow-x-auto px-4 md:gap-x-8 md:px-8">
+          <ul className="mx-auto flex max-w-[1680px] gap-x-6 overflow-x-auto px-4 md:gap-x-7 md:px-8">
             {SECTIONS.map((section) => {
               const base = section.to.replace("$projectId", project.id);
               const active = pathname === base || pathname.startsWith(`${base}/`);
@@ -187,13 +186,13 @@ function ProjectLayout() {
                     params={{ projectId: project.id }}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "heading flex items-baseline gap-1.5 border-b-[3px] pb-1.5 pt-2 text-[17px] -outline-offset-2 transition-colors",
+                      "heading flex items-baseline gap-1.5 border-b-[3px] pb-3 pt-3 text-[14px] -outline-offset-2 transition-colors",
                       active
-                        ? "border-foreground text-foreground"
+                        ? "border-primary text-primary"
                         : "border-transparent text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    <span className="font-mono text-[10px] font-normal tracking-normal">
+                    <span className="hidden font-mono text-[10px] font-normal tracking-normal xl:inline">
                       {section.index}
                     </span>
                     {section.label}

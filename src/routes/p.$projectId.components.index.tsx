@@ -4,6 +4,7 @@ import { coverageGapText } from "@/components/dle/coverage";
 import { SpecimenPlate } from "@/components/dle/media";
 import {
   EmptyNote,
+  FilterPanel,
   FilterSelect,
   Label,
   Mono,
@@ -88,7 +89,7 @@ function ComponentAtlas() {
   return (
     <>
       <PageHeader
-        index="02"
+        index="01"
         section="Components"
         title="Component Atlas"
         meta={
@@ -116,36 +117,42 @@ function ComponentAtlas() {
           value={search.q}
           onChange={(value) => set({ q: value })}
         />
-        <FilterSelect
-          label="Category"
-          value={search.category}
-          onChange={(category) => set({ category })}
-          options={[
-            { value: "all", label: "All" },
-            ...categories.map((c) => ({ value: c, label: c })),
-          ]}
-        />
-        <FilterSelect
-          label="Lifecycle"
-          value={search.lifecycle}
-          onChange={(lifecycle) => set({ lifecycle })}
-          options={[
-            { value: "all", label: "All" },
-            ...lifecycles.map((l) => ({ value: l, label: titleCase(l) })),
-          ]}
-        />
-        <FilterSelect
-          label="Coverage"
-          value={search.coverage}
-          onChange={(coverage) => set({ coverage })}
-          options={[
-            { value: "all", label: "All" },
-            { value: "complete", label: "Complete" },
-            { value: "incomplete", label: "Incomplete" },
-            { value: "attention", label: "Needs attention" },
-          ]}
-        />
-        <div className="lg:ml-auto">
+        <FilterPanel
+          activeCount={
+            [search.category, search.lifecycle, search.coverage].filter((v) => v !== "all").length
+          }
+        >
+          <FilterSelect
+            label="Category"
+            value={search.category}
+            onChange={(category) => set({ category })}
+            options={[
+              { value: "all", label: "All" },
+              ...categories.map((c) => ({ value: c, label: c })),
+            ]}
+          />
+          <FilterSelect
+            label="Lifecycle"
+            value={search.lifecycle}
+            onChange={(lifecycle) => set({ lifecycle })}
+            options={[
+              { value: "all", label: "All" },
+              ...lifecycles.map((l) => ({ value: l, label: titleCase(l) })),
+            ]}
+          />
+          <FilterSelect
+            label="Coverage"
+            value={search.coverage}
+            onChange={(coverage) => set({ coverage })}
+            options={[
+              { value: "all", label: "All" },
+              { value: "complete", label: "Complete" },
+              { value: "incomplete", label: "Incomplete" },
+              { value: "attention", label: "Needs attention" },
+            ]}
+          />
+        </FilterPanel>
+        <div className="sm:ml-auto">
           <Segmented
             label="View"
             value={search.view === "list" ? "list" : "gallery"}
@@ -234,7 +241,7 @@ function ComponentAtlas() {
           </table>
         </div>
       ) : (
-        <ul className="grid grid-cols-1 gap-x-6 gap-y-10 pt-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-x-8 gap-y-12 pt-8 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map(({ component, summary }, i) => (
             <li key={component.id} className="min-w-0">
               <Link
