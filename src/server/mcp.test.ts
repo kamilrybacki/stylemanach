@@ -261,6 +261,12 @@ describe("MCP design-system tools", () => {
     expect(guide.note).toMatch(/engine/);
   });
 
+  it("get_style_guide refuses an unknown project instead of returning the global guide", async () => {
+    const res = await call("get_style_guide", { projectId: "no-such-project" });
+    expect(res.body.result.isError).toBe(true);
+    expect(res.body.result.content[0].text).toMatch(/no-such-project/);
+  });
+
   it("list_design_gaps reports progress, honours group and limit", async () => {
     const all = payload(await call("list_design_gaps", { projectId: PROJECT }));
     expect(all.progress.total).toBeGreaterThan(0);

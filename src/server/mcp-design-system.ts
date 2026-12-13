@@ -227,6 +227,9 @@ async function styleGuide(service: DesignSystemMcpService, projectId: string | u
       reference: "DESIGN.md describes each token and rule in full.",
     };
   }
+  if (!(await service.projects.get(projectId))) {
+    throw new ServiceError("not-found", `Project ${projectId} does not exist.`);
+  }
   const foundations = await service.foundations.get(projectId);
   const vocab = vocabularyFor(foundations.tokens);
   const fromFoundations = vocab !== ENGINE_VOCABULARY;
