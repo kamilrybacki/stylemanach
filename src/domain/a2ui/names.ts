@@ -22,6 +22,12 @@ export function componentNameProblem(name: string): string | null {
   if (name.startsWith("@")) {
     return `"${name}" starts with "@", a prefix reserved for A2UI envelope fields; define the component without it`;
   }
+  if (name.trim().length === 0) {
+    return "the A2UI component name is blank; a component name needs at least one visible character";
+  }
+  if (name !== name.trim()) {
+    return `"${name}" has leading or trailing whitespace; remove it before defining the A2UI component name`;
+  }
   if (!isValidUax31Identifier(name)) {
     return `"${name}" is not a valid UAX #31 identifier`;
   }

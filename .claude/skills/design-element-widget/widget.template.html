@@ -125,7 +125,7 @@ const NAME_OF = Object.fromEntries(Object.entries(G.tokenVars).map(([name, v]) =
 // ---- the same checks the server applies (validateDefinition / validateCss) ---------------------
 function breaksIdentity(text) {
   if (!FORBIDDEN) return false;
-  const plain = text.normalize("NFKC").replace(/[​-‏⁠﻿­]/g, "").replace(NEGATED, " ");
+  const plain = text.normalize("NFKC").replace(/[\u200b-\u200f\u2060\ufeff\u00ad]/g, "").replace(NEGATED, " ");
   return FORBIDDEN.test(plain);
 }
 function lookProblems(look) {

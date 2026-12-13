@@ -109,6 +109,32 @@ describe("buildCatalog: component names", () => {
     });
   });
 
+  it("skips a blank component name and still exports a valid sibling", () => {
+    const result = buildCatalog(input([contract("   ", { id: "cmp.blank" }), contract("Button")]));
+    expect(result.exported).toEqual(["Button"]);
+    const findings = result.findings.filter((f) => f.ruleId === "a2ui.export.invalid-name");
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({
+      result: "failed",
+      severity: "error",
+      componentIds: ["cmp.blank"],
+    });
+  });
+
+  it("skips a padded component name and still exports a valid sibling", () => {
+    const result = buildCatalog(
+      input([contract(" Button ", { id: "cmp.padded" }), contract("Button")]),
+    );
+    expect(result.exported).toEqual(["Button"]);
+    const findings = result.findings.filter((f) => f.ruleId === "a2ui.export.invalid-name");
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({
+      result: "failed",
+      severity: "error",
+      componentIds: ["cmp.padded"],
+    });
+  });
+
   it("skips the reserved name Surface", () => {
     const result = buildCatalog(input([contract("Surface")]));
     expect(result.exported).toEqual([]);
