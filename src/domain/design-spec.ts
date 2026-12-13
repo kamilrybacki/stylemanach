@@ -5,12 +5,20 @@ import type { Actor, Id, IsoDate } from "@/domain/types";
  * then the tokens and states that make it consistent with the rest of the style.
  * `slotId` is `html:<tag>` for an element or `input:<type>` for an input type.
  */
+/**
+ * Structured style for one element: per interaction state, a map of CSS property to value.
+ * Property names come from a fixed allowlist and colour and font values are `var(--token)`.
+ */
+export type ElementCss = Record<string, Record<string, string>>;
+
 export interface ElementSpec {
   projectId: Id;
   slotId: string;
   look: string;
   tokens: string[];
   states: string[];
+  /** Absent in specs stored before it existed; read it through `applyDefinition` or `withCss`. */
+  css: ElementCss;
   author: Actor;
   updatedAt: IsoDate;
 }
@@ -21,4 +29,6 @@ export interface DefineElementInput {
   look?: string;
   tokens?: string[];
   states?: string[];
+  /** Per state, replaces that state's declarations; `{}` for a state clears it. Other states are kept. */
+  css?: ElementCss;
 }

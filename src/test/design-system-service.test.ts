@@ -19,12 +19,12 @@ describe("design system service", () => {
     );
     const spec = await svc.designSystem.defineElement(
       PROJECT,
-      { slotId: "html:dialog", tokens: ["plate"], states: ["focus"] },
+      { slotId: "html:dialog", tokens: ["color.surface.panel"], states: ["focus"] },
       agent,
     );
     expect(spec).toMatchObject({
       look: "A plate.",
-      tokens: ["plate"],
+      tokens: ["color.surface.panel"],
       states: ["default", "focus"],
       author: agent,
     });
@@ -43,7 +43,13 @@ describe("design system service", () => {
   it("refuses an invalid definition and an unknown project", async () => {
     const svc = createDemoService();
     expect(() =>
-      svc.designSystem.defineElement(PROJECT, { slotId: "html:meter", look: "A soft shadow." }),
+      svc.designSystem.defineElement(PROJECT, { slotId: "html:meter", tokens: ["plate"] }),
+    ).toThrow(ServiceError);
+    expect(() =>
+      svc.designSystem.defineElement(PROJECT, {
+        slotId: "html:meter",
+        css: { default: { color: "#ff0000" } },
+      }),
     ).toThrow(ServiceError);
     expect(() =>
       svc.designSystem.defineElement("nope", { slotId: "html:meter", look: "A bar." }),
@@ -57,5 +63,39 @@ describe("design system service", () => {
     const b = createDemoService();
     await a.designSystem.defineElement(PROJECT, { slotId: "html:meter", look: "A bar." });
     expect(await b.designSystem.specs(PROJECT)).toEqual([]);
+  });
+
+  it("uses the project's own tokens and allows a rounded look when the project rounds", async () => {
+    const svc = createDemoService();
+    const spec = await svc.designSystem.defineElement(PROJECT, {
+      slotId: "html:meter",
+      look: "A soft shadow.",
+      tokens: ["color.action.primary"],
+    });
+    expect(spec.tokens).toEqual(["color.action.primary"]);
+  });
+
+  it("persists structured css per state and merges it state by state", async () => {
+    const svc = createDemoService();
+    await svc.designSystem.defineElement(PROJECT, {
+      slotId: "html:dialog",
+      css: {
+        default: { "background-color": "var(--color-surface-panel)" },
+        hover: { color: "var(--color-text-primary)" },
+      },
+    });
+    const spec = await svc.designSystem.defineElement(PROJECT, {
+      slotId: "html:dialog",
+      css: { hover: { color: "var(--color-text-secondary)" } },
+    });
+    expect(spec.css).toEqual({
+      default: { "background-color": "var(--color-surface-panel)" },
+      hover: { color: "var(--color-text-secondary)" },
+    });
+    const cleared = await svc.designSystem.defineElement(PROJECT, {
+      slotId: "html:dialog",
+      css: { hover: {} },
+    });
+    expect(cleared.css).toEqual({ default: { "background-color": "var(--color-surface-panel)" } });
   });
 });

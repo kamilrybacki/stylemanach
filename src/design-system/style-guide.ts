@@ -48,7 +48,7 @@ export const COLOUR_LITERAL =
   /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color|color-mix|device-cmyk)a?\s*\(/i;
 
 /** A negated term list, such as "no shadows or gradients", describes the style rather than breaking it. */
-const NEGATED = /\b(?:no|without|never|zero)\s+[\w-]+(?:\s*(?:,|or|and)\s+[\w-]+)*/gi;
+export const NEGATED = /\b(?:no|without|never|zero)\s+[\w-]+(?:\s*(?:,|or|and)\s+[\w-]+)*/gi;
 
 /** True when a look asks for something the flat, square identity does not have. */
 export function breaksIdentity(look: string): boolean {

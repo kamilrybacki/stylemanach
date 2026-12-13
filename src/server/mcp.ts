@@ -7,6 +7,14 @@ import {
   callDesignSystemTool,
   isDesignSystemTool,
 } from "@/server/mcp-design-system";
+import {
+  SKILLS_EXTENSION,
+  readSkillResource,
+  skillResources,
+  skillUriHint,
+  skillsGet,
+  skillsList,
+} from "@/server/mcp-skills";
 import { FOUNDATION_TOOLS, callFoundationTool, isFoundationTool } from "@/server/mcp-foundations";
 
 /**
@@ -29,6 +37,7 @@ const PARSE_ERROR = -32700;
 const INVALID_REQUEST = -32600;
 const METHOD_NOT_FOUND = -32601;
 const INVALID_PARAMS = -32602;
+const RESOURCE_NOT_FOUND = -32002;
 const INTERNAL_ERROR = -32603;
 
 const jsonRpcId = z.union([z.string(), z.number()]);
@@ -57,6 +66,7 @@ const createProjectArgs = z
   })
   .strict();
 const MCP_AUTHOR = { name: "MCP agent", kind: "agent" } as const;
+const uriParams = z.object({ uri: z.string().min(1).max(500) });
 const callParams = z.object({
   name: z.string(),
   arguments: z.record(z.string(), z.unknown()).optional(),
@@ -235,7 +245,11 @@ async function handleMessage(message: unknown, service: McpService): Promise<Rpc
         id,
         result: {
           protocolVersion: version,
-          capabilities: { tools: { listChanged: false } },
+          capabilities: {
+            tools: { listChanged: false },
+            resources: {},
+            extensions: { [SKILLS_EXTENSION]: { directoryRead: false } },
+          },
           serverInfo: SERVER_INFO,
           instructions:
             "Call list_projects, then get_a2ui_catalog for the project (to start a new, empty " +
@@ -244,7 +258,8 @@ async function handleMessage(message: unknown, service: McpService): Promise<Rpc
             "the design system, call list_design_gaps, read get_style_guide, then define_design_element " +
             "for one element at a time. To bring in an existing design system, write its tokens and " +
             "rules with define_foundations, then propose each component with propose_component; " +
-            "a human approves proposals in the interface.",
+            "a human approves proposals in the interface." +
+            (await skillUriHint()),
         },
       };
     }
@@ -256,6 +271,24 @@ async function handleMessage(message: unknown, service: McpService): Promise<Rpc
         id,
         result: { tools: [...TOOLS, ...DESIGN_SYSTEM_TOOLS, ...FOUNDATION_TOOLS] },
       };
+    case "skills/list":
+      return { jsonrpc: "2.0", id, result: await skillsList() };
+    case "skills/get": {
+      const args = uriParams.safeParse(params ?? {});
+      if (!args.success) return failure(id, INVALID_PARAMS, "skills/get needs a uri.");
+      const skill = await skillsGet(args.data.uri);
+      if (!skill) return failure(id, INVALID_PARAMS, `Unknown skill: ${args.data.uri}`);
+      return { jsonrpc: "2.0", id, result: skill };
+    }
+    case "resources/list":
+      return { jsonrpc: "2.0", id, result: { resources: await skillResources() } };
+    case "resources/read": {
+      const args = uriParams.safeParse(params ?? {});
+      if (!args.success) return failure(id, INVALID_PARAMS, "resources/read needs a uri.");
+      const contents = await readSkillResource(args.data.uri);
+      if (!contents) return failure(id, RESOURCE_NOT_FOUND, `Resource not found: ${args.data.uri}`);
+      return { jsonrpc: "2.0", id, result: { contents } };
+    }
     case "tools/call": {
       const call = callParams.safeParse(params ?? {});
       if (!call.success) return failure(id, INVALID_PARAMS, "tools/call needs a tool name.");

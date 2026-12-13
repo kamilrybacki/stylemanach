@@ -88,7 +88,7 @@ describe("MCP protocol", () => {
     expect(((await bad.json()) as any).error.code).toBe(-32700);
     const invalid = await serveMcp(post({ hello: "world" }), service);
     expect(((await invalid.json()) as any).error.code).toBe(-32600);
-    const unknown = await serveMcp(post(rpc("resources/list")), service);
+    const unknown = await serveMcp(post(rpc("prompts/list")), service);
     expect(((await unknown.json()) as any).error.code).toBe(-32601);
     const empty = await serveMcp(post([]), service);
     expect(empty.status).toBe(400);
@@ -227,8 +227,38 @@ describe("MCP design-system tools", () => {
   it("get_style_guide returns the shared vocabulary", async () => {
     const guide = payload(await call("get_style_guide", {}));
     expect(guide.colourTokens).toContain("paper");
+    expect(guide.flat).toBe(true);
+    expect(guide.lookChecks.forbidden.source).toContain("shadows?");
     expect(guide.states).toContain("focus");
     expect(guide.rules.length).toBeGreaterThan(0);
+  });
+
+  it("get_style_guide(projectId) returns the project's own tokens and rules", async () => {
+    const guide = payload(await call("get_style_guide", { projectId: PROJECT }));
+    expect(guide.source).toBe("project-foundations");
+    expect(guide.colourTokens).toContain("color.surface.panel");
+    expect(guide.colourTokens).not.toContain("plate");
+    expect(guide.tokenVars["color.surface.panel"]).toBe("var(--color-surface-panel)");
+    expect(guide.fontTokens).toContain("type.body");
+    expect(Object.keys(guide.tokenValues).sort()).toEqual(
+      [...guide.colourTokens, ...guide.fontTokens].sort(),
+    );
+    expect(typeof guide.tokenValues["color.surface.panel"]).toBe("string");
+    expect(guide.flat).toBe(false);
+    expect(guide.lookChecks.forbidden).toBeNull();
+    expect(new RegExp(guide.lookChecks.colourLiteral.source, "i").test("#fff")).toBe(true);
+    expect(guide.cssProperties["background-color"]).toBeDefined();
+    expect(guide.rules.length).toBeGreaterThan(0);
+  });
+
+  it("get_style_guide falls back to the engine guide for a project without tokens", async () => {
+    const { id } = JSON.parse(
+      (await call("create_project", { name: "Empty Guide Project" })).body.result.content[0].text,
+    );
+    const guide = payload(await call("get_style_guide", { projectId: id }));
+    expect(guide.source).toBe("engine");
+    expect(guide.colourTokens).toContain("paper");
+    expect(guide.note).toMatch(/engine/);
   });
 
   it("list_design_gaps reports progress, honours group and limit", async () => {
@@ -257,19 +287,38 @@ describe("MCP design-system tools", () => {
       await call("define_design_element", {
         projectId: PROJECT,
         slotId: "html:dialog",
-        tokens: ["plate", "rule-strong"],
+        tokens: ["color.surface.panel", "color.border.default"],
         states: ["focus"],
+        css: { default: { "background-color": "var(--color-surface-panel)" } },
       }),
     );
     expect(done.slot).toMatchObject({ status: "unlocked", missing: [] });
     expect(done.slot.current.look).toContain("square plate");
+    expect(done.slot.current.css).toEqual({
+      default: { "background-color": "var(--color-surface-panel)" },
+    });
     expect(done.progress.unlocked).toBe(before.progress.unlocked + 1);
   });
 
-  it("refuses forbidden looks, unknown tokens and built elements as tool errors", async () => {
+  it("refuses forbidden looks on a flat project (no foundations tokens)", async () => {
+    const { id } = JSON.parse(
+      (await call("create_project", { name: "Flat Look Project" })).body.result.content[0].text,
+    );
+    const { body } = await call("define_design_element", {
+      projectId: id,
+      slotId: "html:meter",
+      look: "Rounded with a soft shadow.",
+    });
+    expect(body.result.isError).toBe(true);
+  });
+
+  it("refuses unknown tokens, bad css and built elements as tool errors", async () => {
     const cases = [
-      { slotId: "html:meter", look: "Rounded with a soft shadow." },
       { slotId: "html:meter", tokens: ["hotpink"] },
+      { slotId: "html:meter", tokens: ["plate"] },
+      { slotId: "html:meter", css: { default: { color: "#ff0000" } } },
+      { slotId: "html:meter", css: { default: { color: "var(--paper)" } } },
+      { slotId: "html:meter", css: { default: { position: "fixed" } } },
       { slotId: "html:button", look: "Another button." },
       { slotId: "html:nope", look: "x" },
     ];

@@ -6,12 +6,9 @@ import {
   type HtmlCategory,
   type HtmlRelevance,
 } from "@/design-system/html-elements";
-import {
-  COLOUR_LITERAL,
-  STATE_VOCABULARY,
-  STYLE_TOKENS,
-  breaksIdentity,
-} from "@/design-system/style-guide";
+import { COLOUR_LITERAL, breaksIdentity } from "@/design-system/style-guide";
+import { mergeCss, validateCss } from "@/design-system/element-css";
+import { ENGINE_VOCABULARY, type StyleVocabulary } from "@/design-system/vocabulary";
 
 /**
  * The design system as a collection: every element and input type a design can use is a slot.
@@ -200,8 +197,14 @@ export interface DefinitionCheck {
   errors: string[];
 }
 
-/** Refuses a definition that would break the identity or leave the shared vocabulary. */
-export function validateDefinition(input: DefineElementInput): DefinitionCheck {
+/**
+ * Refuses a definition that would break the identity or leave the vocabulary. The vocabulary is the
+ * project's own; without one the engine's default applies.
+ */
+export function validateDefinition(
+  input: DefineElementInput,
+  vocab: StyleVocabulary = ENGINE_VOCABULARY,
+): DefinitionCheck {
   const errors: string[] = [];
   const base = BASE_BY_ID.get(input.slotId);
   if (!base) {
@@ -213,14 +216,19 @@ export function validateDefinition(input: DefineElementInput): DefinitionCheck {
   if (base.built) {
     errors.push(`${base.name} is already built in this interface; its design is in the registry.`);
   }
-  if (input.look === undefined && input.tokens === undefined && input.states === undefined) {
-    errors.push("Give at least one of look, tokens or states.");
+  if (
+    input.look === undefined &&
+    input.tokens === undefined &&
+    input.states === undefined &&
+    input.css === undefined
+  ) {
+    errors.push("Give at least one of look, tokens, states or css.");
   }
   if (input.look !== undefined) {
     const look = input.look.trim();
     if (look === "") errors.push("look must not be empty.");
     else if (look.length > 400) errors.push("look is longer than 400 characters.");
-    if (breaksIdentity(look)) {
+    if (vocab.flat && breaksIdentity(look)) {
       errors.push(
         "look asks for a shadow, rounding, gradient or translucency; the style is flat and square.",
       );
@@ -230,13 +238,12 @@ export function validateDefinition(input: DefineElementInput): DefinitionCheck {
   if (input.tokens?.length === 0) errors.push("tokens must not be empty.");
   if (input.states?.length === 0) errors.push("states must not be empty.");
   for (const token of input.tokens ?? []) {
-    if (!STYLE_TOKENS.includes(token)) errors.push(`Token "${token}" is not in the style guide.`);
+    if (!vocab.tokens.includes(token)) errors.push(`Token "${token}" is not in the style guide.`);
   }
   for (const state of input.states ?? []) {
-    if (!(STATE_VOCABULARY as readonly string[]).includes(state)) {
-      errors.push(`State "${state}" is not in the style guide.`);
-    }
+    if (!vocab.states.includes(state)) errors.push(`State "${state}" is not in the style guide.`);
   }
+  if (input.css !== undefined) errors.push(...validateCss(input.css, vocab));
   return { ok: errors.length === 0, errors };
 }
 
@@ -261,7 +268,13 @@ export function applyDefinition(
     look: input.look === undefined ? (existing?.look ?? "") : input.look.trim(),
     tokens: input.tokens ? unique(input.tokens) : (existing?.tokens ?? []),
     states: states.length > 0 && !states.includes("default") ? ["default", ...states] : states,
+    css: mergeCss(existing?.css, input.css),
     author: context.author,
     updatedAt: context.now,
   };
+}
+
+/** A spec stored before `css` existed has none; this reads it as an empty css block. */
+export function withCss(spec: ElementSpec): ElementSpec {
+  return spec.css === undefined ? { ...spec, css: {} } : spec;
 }

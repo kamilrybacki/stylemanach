@@ -3,7 +3,8 @@ import { validateA2uiMessages } from "@/domain/a2ui/validate";
 import type { ElementSpec } from "@/domain/design-spec";
 import { PROJECT_DESCRIPTION_MAX, PROJECT_NAME_MAX, PROJECT_OWNER_MAX } from "@/domain/types";
 import { toDesignMd, toDtcg } from "@/domain/token-formats";
-import { applyDefinition, validateDefinition } from "@/design-system/collection";
+import { applyDefinition, validateDefinition, withCss } from "@/design-system/collection";
+import { vocabularyFor } from "@/design-system/vocabulary";
 import type {
   Actor,
   ArtifactEvidence,
@@ -685,15 +686,15 @@ export function createDemoServiceWithState(initial?: Store): DemoServiceState {
       specs: (projectId) => {
         if (!db.projects.some((p) => p.id === projectId))
           throw new ServiceError("not-found", `Project ${projectId} does not exist.`);
-        return out(byProject(db.specs, projectId));
+        return out(byProject(db.specs, projectId).map(withCss));
       },
       defineElement: (projectId, input, author) => {
         if (!db.projects.some((p) => p.id === projectId))
           throw new ServiceError("not-found", `Project ${projectId} does not exist.`);
-        const check = validateDefinition(input);
+        const check = validateDefinition(input, vocabularyFor(byProject(db.tokens, projectId)));
         if (!check.ok) throw new ServiceError("invalid", check.errors.join(" "));
-        const existing =
-          byProject(db.specs, projectId).find((s) => s.slotId === input.slotId) ?? null;
+        const found = byProject(db.specs, projectId).find((s) => s.slotId === input.slotId);
+        const existing = found ? withCss(found) : null;
         const actor: Actor = author ?? { name: SESSION.user.name, kind: "human" };
         const next = applyDefinition(existing, input, { projectId, author: actor, now: now() });
         db.specs = [

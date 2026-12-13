@@ -82,10 +82,27 @@ describe("persistent service", () => {
     const { repo, saves } = flakyRepo(createMemoryRepo());
     const svc = await createPersistentService(repo);
     saves.length = 0;
-    await expect(svc.designSystem.defineElement(PROJECT, define("A soft shadow."))).rejects.toThrow(
-      ServiceError,
-    );
+    await expect(
+      svc.designSystem.defineElement(PROJECT, { slotId: "html:dialog", tokens: ["plate"] }),
+    ).rejects.toThrow(ServiceError);
     expect(saves).toEqual([]);
+  });
+
+  it("reads a spec stored before css existed as having no css, and keeps it across a write", async () => {
+    const repo = createMemoryRepo();
+    const first = await createPersistentService(repo);
+    await first.designSystem.defineElement(PROJECT, define("A plate."), agent);
+    const stored = await repo.load();
+    const legacy = (stored?.specs ?? []).map(({ css: _css, ...rest }) => rest);
+    await repo.save({ specs: legacy as never });
+    const svc = await createPersistentService(repo);
+    expect(await svc.designSystem.specs(PROJECT)).toMatchObject([{ look: "A plate.", css: {} }]);
+    const next = await svc.designSystem.defineElement(PROJECT, {
+      slotId: "html:dialog",
+      css: { default: { "font-weight": "700" } },
+    });
+    expect(next.css).toEqual({ default: { "font-weight": "700" } });
+    expect(next.look).toBe("A plate.");
   });
 
   it("rolls the change back and reports it when saving fails", async () => {

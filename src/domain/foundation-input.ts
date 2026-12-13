@@ -26,7 +26,7 @@ const tokenId = z
  * block (`;`, braces), carry markup or escapes, or load anything (`url(`, `@import`, comments), so a
  * stored value can never add declarations of its own.
  */
-const UNSAFE_CSS = /[;{}<>\\]|url\s*\(|@|\/\*|expression\s*\(/i;
+export const UNSAFE_CSS = /[;{}<>\\]|url\s*\(|@|\/\*|expression\s*\(/i;
 const cssText = (max: number) =>
   text(max).refine((value) => !UNSAFE_CSS.test(value), {
     message: "A CSS value may not contain ; { } < > \\ @ url( or comments.",

@@ -143,7 +143,7 @@ describe("service RPC", () => {
     const invalid = await serveRpc(
       post({
         method: "designSystem.defineElement",
-        args: ["halden-monitor", { slotId: "html:dialog", look: "A soft shadow." }],
+        args: ["halden-monitor", { slotId: "html:dialog", css: { default: { color: "#ff0000" } } }],
       }),
       createDemoService(),
     );

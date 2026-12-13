@@ -22,6 +22,7 @@ function spec(slotId: string, patch: Partial<ElementSpec> = {}): ElementSpec {
     look: "A flat square control on paper.",
     tokens: ["paper", "border"],
     states: ["default", "focus"],
+    css: {},
     author: AUTHOR,
     updatedAt: "2026-12-06T00:00:00Z",
     ...patch,

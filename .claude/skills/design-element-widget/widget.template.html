@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widget: __SLOT__</title>
+<style>
+/*__TOKENS_CSS__*/
+:root { --w-bg: #ffffff; --w-fg: #161616; --w-muted: #5c5c5c; --w-line: #c9c9c9; --w-panel: #f3f3f3; --w-hover: #e6e6e6; --w-ok: #0b5cad; --w-warn: #8a5a00; --w-bad: #b3261e; --w-code: #161616; --font-sans: ui-sans-serif, system-ui, sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace; }
+* { box-sizing: border-box; }
+.stage * { border-radius: 0; box-shadow: none; }
+body { margin: 0; background: var(--w-bg); color: var(--w-fg); font: 14px/1.5 var(--font-sans); }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; min-height: 100vh; }
+@media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+header { grid-column: 1 / -1; display: flex; gap: 16px; align-items: baseline; padding: 12px 20px; border-bottom: 1px solid var(--w-fg); }
+header h1 { margin: 0; font: 600 18px var(--font-sans); }
+header code, .mono { font-family: var(--font-mono); font-size: 12px; }
+header .grow { flex: 1; }
+main { padding: 20px; border-right: 1px solid var(--w-line); }
+aside { padding: 20px; background: var(--w-panel); }
+h2 { margin: 0 0 8px; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--w-muted); }
+section { margin-bottom: 24px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 12px; }
+button, select, input, textarea { font: inherit; color: var(--w-fg); background: var(--w-bg); border: 1px solid var(--w-line); padding: 4px 8px; }
+button { cursor: pointer; transition: background-color .12s, color .12s; }
+button:hover { background: var(--w-hover); }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--w-ok); outline-offset: 0; }
+.tabs button { border-right-width: 0; }
+.tabs button:last-child { border-right-width: 1px; }
+.tabs button[aria-pressed="true"] { background: var(--w-fg); color: var(--w-bg); border-color: var(--w-fg); }
+.stage { border: 1px solid var(--w-line); background: var(--w-bg); padding: 40px 24px; display: flex; align-items: center; justify-content: center; min-height: 180px; }
+.row { display: grid; grid-template-columns: 120px 1fr; gap: 8px; align-items: center; margin-bottom: 6px; }
+.row label { font-size: 12px; color: var(--w-muted); }
+textarea { width: 100%; font: 12px/1.5 var(--font-mono); resize: vertical; }
+.status { display: flex; gap: 8px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--w-line); }
+.glyph { font-family: var(--font-mono); width: 1.5em; text-align: center; }
+.ok { color: var(--w-ok); } .warn { color: var(--w-warn); } .bad { color: var(--w-bad); } .off { color: var(--w-muted); }
+.lock-locked { border: 1px dashed var(--w-line); padding: 8px; color: var(--w-muted); }
+pre { margin: 0; padding: 8px; background: var(--w-code); color: var(--w-bg); font: 12px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; }
+.msgs { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; }
+.msgs li::before { content: "× "; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>__SLOT__</h1>
+    <code id="project"></code>
+    <span class="grow"></span>
+    <span class="mono" id="source"></span>
+  </header>
+
+  <main>
+    <section>
+      <h2>States</h2>
+      <div class="tabs" id="state-tabs" role="group" aria-label="State"></div>
+      <div class="stage"><div id="specimen-host"></div></div>
+      <p class="mono" style="color:var(--w-muted)">The specimen is built with createElement from the slot id. Forced state = default style plus that state's overrides; no real pseudo-classes.</p>
+      <p class="mono bad" id="values-note" hidden>The style guide carries no token values, so colours and fonts below are the browser defaults. Layout, sizes and states are still exact.</p>
+    </section>
+
+    <section>
+      <h2>Edit state: <span id="editing" class="mono"></span></h2>
+      <div id="controls"></div>
+      <div class="row"><label for="raw">Raw CSS</label><span class="mono" style="color:var(--w-muted)">property: value; one per line, tokens as var(--name)</span></div>
+      <textarea id="raw" rows="4" spellcheck="false" aria-describedby="raw-msgs"></textarea>
+      <ul class="msgs bad" id="raw-msgs"></ul>
+    </section>
+  </main>
+
+  <aside>
+    <section>
+      <h2>Progress</h2>
+      <div id="lock" class="lock-locked"></div>
+      <div id="checks"></div>
+    </section>
+
+    <section>
+      <h2>Look (max 400 characters)</h2>
+      <textarea id="look" rows="5" spellcheck="false"></textarea>
+      <div style="display:flex; gap:8px; margin-top:6px; align-items:center">
+        <button id="derive" type="button">Derive from controls</button>
+        <span class="mono" id="look-count"></span>
+      </div>
+      <ul class="msgs bad" id="look-msgs"></ul>
+    </section>
+
+    <section>
+      <h2>define_design_element (saved: look, tokens, states, css)</h2>
+      <pre id="payload"></pre>
+      <div style="display:flex; gap:8px; margin-top:6px; align-items:center">
+        <button id="copy" type="button">Copy payload</button>
+        <span class="mono" id="copy-msg" role="status"></span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Collection</h2>
+      <div id="gaps" class="mono">No snapshot. Paste the list_design_gaps result below.</div>
+      <textarea id="gaps-in" rows="2" spellcheck="false" aria-label="list_design_gaps result" placeholder="Paste list_design_gaps JSON to refresh"></textarea>
+      <ul class="msgs bad" id="gaps-msgs"></ul>
+    </section>
+  </aside>
+</div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+(() => {
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const G = D.guide;
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs, text) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+const rx = (c) => (c ? new RegExp(c.source, c.flags) : null);
+const FORBIDDEN = rx(G.lookChecks.forbidden);
+const COLOUR_LITERAL = rx(G.lookChecks.colourLiteral);
+const NEGATED = new RegExp(G.lookChecks.negated.source, `${G.lookChecks.negated.flags}g`);
+const NAME_OF = Object.fromEntries(Object.entries(G.tokenVars).map(([name, v]) => [v, name]));
+
+// ---- the same checks the server applies (validateDefinition / validateCss) ---------------------
+function breaksIdentity(text) {
+  if (!FORBIDDEN) return false;
+  const plain = text.normalize("NFKC").replace(/[​-‏⁠﻿­]/g, "").replace(NEGATED, " ");
+  return FORBIDDEN.test(plain);
+}
+function lookProblems(look) {
+  const out = [];
+  const t = look.trim();
+  if (!t) return ["The look is empty."];
+  if (t.length > 400) out.push(`The look is ${t.length} characters; the limit is 400.`);
+  if (breaksIdentity(t)) out.push("The look asks for something this flat, square identity does not have.");
+  if (COLOUR_LITERAL.test(t)) out.push("Name tokens instead of writing colour values.");
+  return out;
+}
+
+// Property rules come from the guide's cssProperties strings, so the widget never drifts from the server.
+function ruleOf(property) {
+  const text = G.cssProperties[property];
+  if (!text) return null;
+  if (text.includes("colour token")) return { kind: "colour" };
+  if (text.includes("font token")) return { kind: "font" };
+  const range = /^(-?[\d.]+)(px|em) to (-?[\d.]+)(?:px|em)$/.exec(text);
+  if (range) return { kind: "length", unit: range[2], min: Number(range[1]), max: Number(range[3]) };
+  return { kind: "keyword", options: text.split(" | ") };
+}
+function valueProblem(property, value) {
+  const rule = ruleOf(property);
+  if (!rule) return `${property}: property is not allowed.`;
+  const v = value.trim();
+  if (/[;{}<>\\@]|url\s*\(|\/\*/i.test(v)) return `${property}: no ; { } < > \\ @ url( or comments.`;
+  if (COLOUR_LITERAL.test(v)) return `${property}: write var(--token), not a colour value.`;
+  const ok = {
+    colour: () => G.colours.some((n) => G.tokenVars[n] === v.replace(/\s+/g, "")),
+    font: () => G.fonts.some((n) => G.tokenVars[n] === v.replace(/\s+/g, "")),
+    length: () => {
+      if (v === "0") return rule.min <= 0;
+      const m = new RegExp(`^(-?\\d+(?:\\.\\d+)?)${rule.unit}$`).exec(v);
+      return !!m && Number(m[1]) >= rule.min && Number(m[1]) <= rule.max;
+    },
+    keyword: () => rule.options.includes(v.toLowerCase()),
+  }[rule.kind]();
+  return ok ? null : `${property}: "${v}" is not a valid value.`;
+}
+function parseDeclarations(text) {
+  const map = {};
+  const problems = [];
+  for (const part of text.split(/[;\n]/).map((x) => x.trim()).filter(Boolean)) {
+    const i = part.indexOf(":");
+    if (i < 1) { problems.push(`"${part}" is not property: value.`); continue; }
+    const property = part.slice(0, i).trim().toLowerCase();
+    const value = part.slice(i + 1).trim();
+    const problem = valueProblem(property, value);
+    if (problem) problems.push(problem); else map[property] = value;
+  }
+  return { map, problems };
+}
+const asText = (map) => Object.entries(map).map(([k, v]) => `${k}: ${v};`).join("\n");
+
+// ---- model: per state, a map of property -> value --------------------------------------------
+const CONTROLS = [
+  ["background-color", "Background"], ["color", "Text"], ["border-color", "Border colour"],
+  ["border-width", "Border width"], ["border-style", "Border style"], ["font-family", "Font"],
+  ["font-size", "Size"], ["font-weight", "Weight"], ["letter-spacing", "Tracking"],
+  ["text-transform", "Case"], ["text-decoration-line", "Decoration"],
+  ["padding-block", "Padding Y"], ["padding-inline", "Padding X"],
+].filter(([key]) => ruleOf(key));
+const styles = Object.fromEntries(G.states.map((s) => [s, { ...((D.spec && D.spec.css && D.spec.css[s]) || {}) }]));
+const declared = new Set(["default", ...(D.spec && D.spec.states ? D.spec.states : [])]);
+let current = "default";
+
+function mergedCss(state) {
+  const base = { ...styles.default, ...(state === "default" ? {} : styles[state]) };
+  return Object.entries(base).map(([k, v]) => `${k}:${v}`).join(";");
+}
+
+function makeSpecimen() {
+  const [kind, name] = D.slotId.split(":");
+  const node = document.createElement(kind === "input" ? "input" : name);
+  if (kind === "input") { node.type = name; node.value = ["checkbox", "radio", "range", "color", "file", "image", "submit", "reset", "button", "hidden"].includes(name) ? "" : "Sample"; }
+  else if (!["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"].includes(name)) node.textContent = "Sample content";
+  if (name === "dialog" || name === "details") node.setAttribute("open", "");
+  return node;
+}
+const specimen = makeSpecimen();
+$("specimen-host").appendChild(specimen);
+
+// ---- controls ---------------------------------------------------------------------------------
+function control(key, label) {
+  const rule = ruleOf(key);
+  const row = el("div", { class: "row" });
+  const id = `c-${key}`;
+  row.appendChild(el("label", { for: id }, `${label}${rule.kind === "length" ? ` (${rule.unit})` : ""}`));
+  let input;
+  if (rule.kind === "length") {
+    input = el("input", { id, type: "number", min: rule.min, max: rule.max, step: rule.unit === "em" ? 0.01 : 1 });
+  } else {
+    input = el("select", { id });
+    input.appendChild(el("option", { value: "" }, "—"));
+    const opts = rule.kind === "colour" ? G.colours.map((n) => [n, G.tokenVars[n]])
+      : rule.kind === "font" ? G.fonts.map((n) => [n, G.tokenVars[n]])
+      : rule.options.map((o) => [o, o]);
+    for (const [shown, value] of opts) input.appendChild(el("option", { value }, shown));
+  }
+  input.addEventListener("input", () => {
+    const v = input.value;
+    if (v === "") delete styles[current][key];
+    else styles[current][key] = rule.kind === "length" ? `${v}${rule.unit}` : v;
+    if (key === "border-width" && v && v !== "0px" && !styles[current]["border-style"] && ruleOf("border-style")) styles[current]["border-style"] = "solid";
+    syncRaw();
+    refresh();
+  });
+  row.appendChild(input);
+  return row;
+}
+const controlsHost = $("controls");
+for (const [key, label] of CONTROLS) controlsHost.appendChild(control(key, label));
+
+function syncControls() {
+  for (const [key] of CONTROLS) {
+    const rule = ruleOf(key);
+    const v = styles[current][key] || "";
+    $(`c-${key}`).value = rule.kind === "length" ? v.replace(/[a-z]+$/, "") : v;
+  }
+  syncRaw();
+  $("editing").textContent = current;
+}
+function syncRaw() { $("raw").value = asText(styles[current]); }
+
+// ---- derived outputs --------------------------------------------------------------------------
+function tokenNames(map) {
+  return Object.values(map).map((v) => NAME_OF[v.replace(/\s+/g, "")]).filter(Boolean);
+}
+function usedTokens() {
+  const found = new Set(G.states.flatMap((s) => tokenNames(styles[s])));
+  return [...G.colours, ...G.fonts].filter((t) => found.has(t));
+}
+function describe(state) {
+  const s = styles[state];
+  const tok = (v) => (v ? NAME_OF[v.replace(/\s+/g, "")] || v : null);
+  const bits = [];
+  if (s["background-color"]) bits.push(`${tok(s["background-color"])} background`);
+  if (s["color"]) bits.push(`${tok(s["color"])} text`);
+  if (s["border-width"] && s["border-width"] !== "0px" && s["border-width"] !== "0") bits.push(`${s["border-width"]} ${tok(s["border-color"]) || ""} border`.replace("  ", " "));
+  if (s["font-family"]) bits.push(`${tok(s["font-family"])} type`);
+  if (s["font-size"]) bits.push(`${s["font-size"]} size`);
+  if (s["font-weight"]) bits.push(`weight ${s["font-weight"]}`);
+  if (s["text-transform"] && s["text-transform"] !== "none") bits.push(s["text-transform"]);
+  if (s["letter-spacing"]) bits.push(`${s["letter-spacing"]} tracking`);
+  if (s["text-decoration-line"] && s["text-decoration-line"] !== "none") bits.push(s["text-decoration-line"]);
+  if (s["padding-block"] || s["padding-inline"]) bits.push(`padding ${s["padding-block"] || "0"} / ${s["padding-inline"] || "0"}`);
+  return bits.join(", ");
+}
+function derivedLook() {
+  const parts = [];
+  const base = describe("default");
+  if (base) parts.push(`Default: ${base}.`);
+  for (const s of G.states) {
+    if (s === "default") continue;
+    const d = describe(s);
+    if (d) parts.push(`${s[0].toUpperCase()}${s.slice(1)}: ${d}.`);
+  }
+  if (G.flat) parts.push("Flat and square.");
+  return parts.join(" ");
+}
+function cssPayload() {
+  return Object.fromEntries(G.states.filter((s) => Object.keys(styles[s]).length).map((s) => [s, { ...styles[s] }]));
+}
+function statesList() {
+  return G.states.filter((s) => s === "default" || declared.has(s) || Object.keys(styles[s]).length);
+}
+function payload() {
+  const look = $("look").value.trim();
+  const out = { projectId: D.projectId, slotId: D.slotId };
+  if (look) out.look = look;
+  const tokens = usedTokens();
+  if (tokens.length) out.tokens = tokens;
+  out.states = statesList();
+  const css = cssPayload();
+  if (Object.keys(css).length) out.css = css;
+  return out;
+}
+// A state you cleared in the widget must be cleared on the server too: send {} for states the spec had css for.
+function clearedStates() {
+  const had = (D.spec && D.spec.css) || {};
+  return Object.keys(had).filter((s) => !Object.keys(styles[s] || {}).length);
+}
+
+function setList(ul, items) { ul.replaceChildren(...items.map((t) => el("li", {}, t))); }
+function check(label, state, detail) {
+  const row = el("div", { class: "status" });
+  row.appendChild(el("span", { class: `glyph ${state}` }, state === "ok" ? "✓" : state === "warn" ? "✎" : "○"));
+  row.appendChild(el("span", {}, `${label}: ${detail}`));
+  return row;
+}
+
+function refresh() {
+  specimen.style.cssText = mergedCss(current);
+  const look = $("look").value;
+  const problems = look.trim() ? lookProblems(look) : [];
+  setList($("look-msgs"), problems);
+  $("look-count").textContent = `${look.trim().length}/400`;
+
+  const tokens = usedTokens();
+  const states = statesList();
+  const lookOk = look.trim() && !problems.length;
+  const cssCount = Object.keys(cssPayload()).length;
+  const parts = [lookOk, tokens.length >= 1, states.length >= 1].filter(Boolean).length;
+  const status = parts === 3 ? "unlocked" : parts === 0 ? "locked" : "sketched";
+  const lock = $("lock");
+  lock.className = status === "locked" ? "lock-locked" : "";
+  lock.replaceChildren(el("span", { class: `glyph ${status === "unlocked" ? "ok" : status === "sketched" ? "warn" : "off"}` }, status === "unlocked" ? "◇" : status === "sketched" ? "✎" : "▣"), el("strong", {}, ` ${status}`));
+  $("checks").replaceChildren(
+    check("Look", lookOk ? "ok" : look.trim() ? "warn" : "off", lookOk ? "valid" : look.trim() ? "refused, see below" : "missing"),
+    check("Tokens", tokens.length ? "ok" : "off", tokens.length ? tokens.join(", ") : "none used yet"),
+    check("States", states.length > 1 ? "ok" : "warn", states.join(", ")),
+    check("CSS", cssCount ? "ok" : "off", cssCount ? `${cssCount} state(s) with saved properties` : "none yet (optional)"),
+  );
+  const p = payload();
+  const shown = { ...p };
+  const cleared = clearedStates();
+  if (cleared.length) { shown.css = { ...(p.css || {}), ...Object.fromEntries(cleared.map((s) => [s, {}])) }; p.css = shown.css; }
+  $("payload").textContent = JSON.stringify(p, null, 2);
+  $("copy").disabled = problems.length > 0 || !Object.keys(p).some((k) => ["look", "tokens", "css"].includes(k));
+}
+
+// ---- wiring -----------------------------------------------------------------------------------
+const tabs = $("state-tabs");
+for (const s of G.states) {
+  const b = el("button", { type: "button", "aria-pressed": String(s === current) }, s);
+  b.addEventListener("click", () => {
+    current = s;
+    for (const t of tabs.children) t.setAttribute("aria-pressed", String(t.textContent === s));
+    syncControls();
+    setList($("raw-msgs"), []);
+    refresh();
+  });
+  tabs.appendChild(b);
+}
+$("raw").addEventListener("input", (e) => {
+  const { map, problems } = parseDeclarations(e.target.value);
+  setList($("raw-msgs"), problems);
+  if (problems.length) return; // keep the last valid state until the text is valid again
+  styles[current] = map;
+  for (const [key] of CONTROLS) {
+    const rule = ruleOf(key);
+    const v = map[key] || "";
+    $(`c-${key}`).value = rule.kind === "length" ? v.replace(/[a-z]+$/, "") : v;
+  }
+  refresh();
+});
+$("look").addEventListener("input", refresh);
+$("derive").addEventListener("click", () => { $("look").value = derivedLook().slice(0, 400); refresh(); });
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("payload").textContent); $("copy-msg").textContent = "Copied."; }
+  catch { $("copy-msg").textContent = "Select the text and copy it by hand."; }
+});
+
+$("project").textContent = D.projectId;
+$("source").textContent = `style guide: ${G.source}${G.flat ? " · flat" : ""}`;
+$("values-note").hidden = G.hasValues;
+if (D.spec && D.spec.look) $("look").value = D.spec.look;
+function renderGaps(g) {
+  const p = g.progress || {};
+  const rows = [el("div", {}, `${p.unlocked ?? "?"} of ${p.total ?? "?"} unlocked · ${p.sketched ?? 0} sketched · ${p.percent ?? "?"}% · rank ${g.rank ?? "?"}`)];
+  for (const set of g.sets || []) {
+    const mark = set.complete ? "✓" : set.sketched ? "✎" : "○";
+    rows.push(el("div", {}, `${mark} ${set.label}: ${set.unlocked}/${set.total}${set.sketched ? ` (+${set.sketched} sketched)` : ""}`));
+  }
+  const next = (g.next || []).map((n) => n.id);
+  if (next.length) rows.push(el("div", { style: "margin-top:6px;color:var(--w-muted)" }, `Next: ${next.join(", ")}`));
+  $("gaps").replaceChildren(...rows);
+}
+$("gaps-in").addEventListener("input", (e) => {
+  const text = e.target.value.trim();
+  if (!text) return setList($("gaps-msgs"), []);
+  try {
+    const g = JSON.parse(text);
+    if (!g || typeof g !== "object" || !g.progress) throw new Error("not a list_design_gaps result");
+    renderGaps(g);
+    setList($("gaps-msgs"), []);
+  } catch (err) { setList($("gaps-msgs"), [String(err.message)]); }
+});
+if (D.gaps) renderGaps(D.gaps);
+syncControls();
+refresh();
+})();
+</script>
+</body>
+</html>
