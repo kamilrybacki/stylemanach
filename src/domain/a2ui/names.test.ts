@@ -22,12 +22,34 @@ describe("componentNameProblem", () => {
     expect(componentNameProblem("StatusBadge")).toBeNull();
   });
 
+  it.each(["Button", "PageHeader", "_private", "Ünïcode", "コンポーネント"])(
+    "keeps the valid name %j usable",
+    (name) => {
+      expect(componentNameProblem(name)).toBeNull();
+    },
+  );
+
   it("explains why an invalid identifier is rejected", () => {
     expect(componentNameProblem("status-badge")).toMatch(/UAX #31/);
   });
 
+  it.each(["@", "@Button", "@Surface", "@status-badge"])(
+    "rejects the @-prefixed name %j as a reserved envelope prefix",
+    (name) => {
+      const problem = componentNameProblem(name);
+      expect(problem).toContain(name);
+      expect(problem).toContain("@");
+      expect(problem).toMatch(/envelope/i);
+      expect(problem).not.toMatch(/UAX #31/);
+    },
+  );
+
   it("rejects the reserved Surface name", () => {
     expect(componentNameProblem("Surface")).toMatch(/reserved/i);
+  });
+
+  it("rejects the reserved __proto__ name", () => {
+    expect(componentNameProblem("__proto__")).toMatch(/reserved/i);
   });
 
   it("does not treat a different casing of Surface as reserved", () => {

@@ -39,7 +39,7 @@ export function parseMessageStream(text: string): ParsedStream {
   try {
     whole = JSON.parse(trimmed);
   } catch {
-    return parseLines(trimmed);
+    return parseLines(text);
   }
   if (Array.isArray(whole)) {
     return whole.length === 0

@@ -19,6 +19,9 @@ export function componentNameProblem(name: string): string | null {
   if (RESERVED_COMPONENT_NAMES.includes(name)) {
     return `"${name}" is a reserved A2UI component name`;
   }
+  if (name.startsWith("@")) {
+    return `"${name}" starts with "@", a prefix reserved for A2UI envelope fields; define the component without it`;
+  }
   if (!isValidUax31Identifier(name)) {
     return `"${name}" is not a valid UAX #31 identifier`;
   }

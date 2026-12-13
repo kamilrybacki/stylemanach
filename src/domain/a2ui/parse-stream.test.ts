@@ -27,6 +27,34 @@ describe("parseMessageStream", () => {
     });
   });
 
+  it("counts leading blank LF lines in the failing line number", () => {
+    expect(parseMessageStream('\n\n{"a":1}\n{oops}')).toEqual({
+      ok: false,
+      error: "Line 4 is not valid JSON.",
+    });
+  });
+
+  it("counts leading whitespace-only lines in the failing line number", () => {
+    expect(parseMessageStream("   \n{oops}")).toEqual({
+      ok: false,
+      error: "Line 2 is not valid JSON.",
+    });
+  });
+
+  it("counts CRLF lines with a leading blank line", () => {
+    expect(parseMessageStream('\r\n\r\n{"a":1}\r\n{oops}')).toEqual({
+      ok: false,
+      error: "Line 4 is not valid JSON.",
+    });
+  });
+
+  it("names the first nonempty CRLF line when it is invalid", () => {
+    expect(parseMessageStream("\r\n{oops}")).toEqual({
+      ok: false,
+      error: "Line 2 is not valid JSON.",
+    });
+  });
+
   it("keeps non-object entries for the validator to reject", () => {
     expect(parseMessageStream("[1, null]")).toEqual({ ok: true, messages: [1, null] });
   });
