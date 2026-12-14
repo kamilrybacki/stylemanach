@@ -55,6 +55,34 @@ describe("parseMessageStream", () => {
     });
   });
 
+  it("reads values separated by standalone CR", () => {
+    expect(parseMessageStream('{"a":1}\r{"b":2}')).toEqual({
+      ok: true,
+      messages: [{ a: 1 }, { b: 2 }],
+    });
+  });
+
+  it("reads values separated by mixed line endings", () => {
+    expect(parseMessageStream('{"a":1}\r\n{"b":2}\r{"c":3}\n{"d":4}')).toEqual({
+      ok: true,
+      messages: [{ a: 1 }, { b: 2 }, { c: 3 }, { d: 4 }],
+    });
+  });
+
+  it("reports the physical line across standalone CR blanks", () => {
+    expect(parseMessageStream('{"a":1}\r\r{oops}')).toEqual({
+      ok: false,
+      error: "Line 3 is not valid JSON.",
+    });
+  });
+
+  it("reports the physical line across a CRLF blank line", () => {
+    expect(parseMessageStream('{"a":1}\r\n\r\n{oops}')).toEqual({
+      ok: false,
+      error: "Line 3 is not valid JSON.",
+    });
+  });
+
   it("keeps non-object entries for the validator to reject", () => {
     expect(parseMessageStream("[1, null]")).toEqual({ ok: true, messages: [1, null] });
   });

@@ -15,7 +15,7 @@ const fail = (error: string): ParsedStream => ({ ok: false, error });
 
 function parseLines(text: string): ParsedStream {
   const messages: unknown[] = [];
-  const lines = text.split(/\r?\n/);
+  const lines = text.split(/\r\n|\r|\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = (lines[i] ?? "").trim();
     if (line === "") continue;
